@@ -1,0 +1,53 @@
+# Actor GTM CRM — notes for Claude Code
+
+Proof-of-concept CRM for Actor (labs.actor), which installs autonomy hardware on
+heavy equipment (excavators, wheel loaders). The CRM tracks every deployment
+**from lead to live**: a deal only counts once the machine is sending data.
+
+@AGENTS.md
+
+## Domain
+
+- **Account**: a contractor, dealer, fleet owner or Actor Fleet renter (`accounts.type`).
+- **Contact**: principals, fleet managers, dealer execs. `preferredChannel` matters:
+  contractors often answer SMS faster than email.
+- **Machine**: make, model, serial, hour meter, owned by an account.
+- **Deployment**: an Actor hardware unit installed on a machine. `lastHeartbeatAt`
+  comes from the telematics feed (AEMP / ISO 15143-3 shaped; mocked for now).
+- **Activity**: any touch: email, sms, call, site visit, walk-up, install, note.
+- **Permit signal**: a city grading/excavation permit matched to a contractor.
+
+Pipeline stages, in order: `sourced → contacted → site_visit → closed → installed → live`.
+- `live` is **derived**, never set by hand: an account is live when at least one
+  deployment has a heartbeat in the last 48 h (`src/lib/pipeline.ts`).
+- A deployment with no heartbeat for 48 h+ is **quiet** and must be flagged.
+
+## Stack
+
+- Next.js 16 App Router (Cache Components on), TypeScript, Tailwind v4.
+- Drizzle ORM. `DATABASE_URL` set → Postgres (Supabase). Unset → local PGlite in `.data/`.
+- Vitest for unit tests.
+
+## Commands
+
+- `npm run dev` — local app
+- `npm run db:generate` — create a migration after editing `src/db/schema.ts`
+- `npm run db:migrate` — apply migrations
+- `npm run db:seed` — load sample data (clearly labelled sample)
+- `npm run import:leads -- path/to/leads.csv` — import the real lead list
+- `npm test` / `npm run build` / `npm run lint`
+
+## Rules
+
+- Every schema change gets a migration (`db:generate`) — never edit the DB by hand.
+- Business logic lives in `src/lib/` as pure functions with tests next to them.
+- Pages that read the DB are Server Components; uncached reads call `await connection()`
+  and sit inside `<Suspense>` (Cache Components).
+- Every integration lives behind an adapter in `src/integrations/<name>/` with a `mock`
+  and a `live` implementation, chosen by env var. Mocked data is labelled in the UI.
+- **Never contact real prospects from this app.** Outbound email/SMS goes only to the
+  sandbox addresses in `.env` (`SANDBOX_EMAIL`, `SANDBOX_PHONE`).
+- No secrets in code or commits; use `.env.local` (git-ignored) and `.env.example`.
+- Visual direction: see the Design mockup — ground `#F4F3EF`, ink `#16171A`,
+  accent amber `#F2A900` (fills only), live green `#1F7A4D`, quiet red `#B4231B`;
+  Inter body, Space Grotesk headings, JetBrains Mono numbers.

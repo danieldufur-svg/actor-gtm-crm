@@ -13,7 +13,8 @@
     "db:seed": "tsx scripts/seed.mts",
     "import:leads": "tsx scripts/import-leads.mts",
     "sync:permits": "tsx scripts/sync-permits.mts",
-    "import:cslb": "tsx scripts/import-cslb.mts"
+    "import:cslb": "tsx scripts/import-cslb.mts",
+    "import:vcf": "tsx scripts/import-vcf.mts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",

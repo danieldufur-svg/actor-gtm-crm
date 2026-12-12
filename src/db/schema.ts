@@ -44,6 +44,7 @@ export const channel = pgEnum("channel", ["email", "sms", "phone", "in_person"])
 
 export const activityKind = pgEnum("activity_kind", [
   "email",
+  "gift_basket",
   "sms",
   "call",
   "site_visit",
@@ -69,6 +70,8 @@ export const accounts = pgTable("accounts", {
   licenseNumber: text("license_number"),
   licenseClasses: text("license_classes"),
   fleetSize: integer("fleet_size"),
+  category: text("category"), // see src/lib/outreach.ts PROSPECT_CATEGORIES
+  outreachMedium: text("outreach_medium"), // see src/lib/outreach.ts CONTACT_MEDIUMS
   score: integer("score"),
   nextStep: text("next_step"),
   isSample: boolean("is_sample").notNull().default(false),

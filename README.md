@@ -15,6 +15,7 @@ npm run db:seed         # sample accounts, machines, permits
 npm run import:leads -- path/to/your-leads.csv   # add --dry-run to preview
 npm run sync:permits    # pull + score SF and San José permits (PERMITS_MODE=mock to replay offline)
 npm run import:cslb -- list.xlsx --as-leads      # CSLB list by class + county
+npm run import:vcf -- contacts.vcf --dry-run     # business contacts from your phone
 npm run dev             # http://localhost:3000
 ```
 
@@ -29,8 +30,10 @@ Set `DATABASE_URL` (Supabase Postgres) to use a hosted database instead.
 | City permits: SF DBI (permits + contractor licenses) and San José (new construction) | done, daily cron |
 | Permit scoring for excavator work (tested against real permits) | done |
 | CSLB license lists: enrich accounts, optional heavy-class leads | done (file import) |
+| Prospect categories (Warehouses) + medium of contact (cold email, cold call, gift basket), with pipeline filters | done |
+| Phone contacts via vCard export: business contacts only, personal ones skipped | done (file import) |
 | Telematics heartbeat | mock |
-| Gmail, Twilio, Cal.com, Dropbox Sign, Slack | planned |
+| Cold email, dialer call logging, Twilio, Cal.com, Dropbox Sign, Slack | planned |
 
 ## How permit signals work
 

@@ -21,13 +21,18 @@ type Seed = {
   fleetSize?: number;
   score?: number;
   nextStep?: string;
+  category?: "warehouses";
+  medium?: "cold_email" | "cold_call" | "gift_basket";
   machines?: { make: string; model: string; kind: string; unit?: string; hb?: number | null; hours?: number }[];
 };
 
 const seeds: Seed[] = [
+  { name: "Sample Bayside Distribution Warehouse", type: "fleet_owner", stage: "sourced", source: "places", city: "Hayward", fleetSize: 4, category: "warehouses", medium: "cold_email", nextStep: "Cold email to facilities manager" },
+  { name: "Sample Peninsula Cold Storage", type: "fleet_owner", stage: "contacted", source: "walk_up", city: "South San Francisco", fleetSize: 3, category: "warehouses", medium: "gift_basket", nextStep: "Gift basket delivered, call Thu" },
+  { name: "Sample East Bay Logistics Yard", type: "fleet_owner", stage: "site_visit", source: "referral", city: "Oakland", fleetSize: 6, category: "warehouses", medium: "cold_call", nextStep: "Yard walk Mon 8:00" },
     { name: "Peninsula Equipment Sales", type: "dealer", stage: "sourced", source: "places", city: "Redwood City", score: 74, nextStep: "Intro to dealer principal" },
-  { name: "Bayview Site Prep", type: "fleet_owner", stage: "contacted", source: "referral", city: "Concord", fleetSize: 9, nextStep: "Book yard visit" },
-  { name: "Coastal Trench Co.", type: "fleet_renter", stage: "contacted", source: "fleet_rental", city: "Hayward", nextStep: "Follow-up email day 3" },
+  { name: "Bayview Site Prep", type: "fleet_owner", stage: "contacted", source: "referral", city: "Concord", fleetSize: 9, medium: "cold_call", nextStep: "Book yard visit" },
+  { name: "Coastal Trench Co.", type: "fleet_renter", stage: "contacted", source: "fleet_rental", city: "Hayward", medium: "cold_email", nextStep: "Follow-up email day 3" },
   { name: "Delta Valley Grading", type: "contractor", stage: "site_visit", source: "walk_up", city: "Livermore", fleetSize: 6, nextStep: "Yard visit Tue 7:00" },
   { name: "Mission Hill Excavating", type: "contractor", stage: "closed", source: "referral", city: "San Francisco", nextStep: "Install Thu, 3 units" },
   {
@@ -52,7 +57,7 @@ const seeds: Seed[] = [
 for (const s of seeds) {
   const [acct] = await db
     .insert(accounts)
-    .values({ name: s.name, type: s.type, stage: s.stage, source: s.source, city: s.city, fleetSize: s.fleetSize, score: s.score, nextStep: s.nextStep, isSample: true })
+    .values({ name: s.name, type: s.type, stage: s.stage, source: s.source, city: s.city, fleetSize: s.fleetSize, score: s.score, nextStep: s.nextStep, category: s.category, outreachMedium: s.medium, isSample: true })
     .returning();
 
   await db.insert(contacts).values({ accountId: acct.id, name: "[Sample contact]", role: s.type === "dealer" ? "Dealer principal" : "Fleet manager", preferredChannel: "sms" });

@@ -1,11 +1,15 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { getPipeline, type PipelineCard } from "@/lib/queries";
+import Link from "next/link";
+import { getPipeline, type PipelineCard, type PipelineFilter } from "@/lib/queries";
+import { CONTACT_MEDIUMS, PROSPECT_CATEGORIES, categoryLabel, mediumLabel } from "@/lib/outreach";
 import { conversion, formatAgo, STAGE_LABEL, STAGE_ORDER } from "@/lib/pipeline";
 import { syncPermitsNow } from "./actions";
 import { SyncButton } from "@/components/sync-button";
 
-export default function PipelinePage() {
+type SearchParams = Promise<{ category?: string; medium?: string }>;
+
+export default function PipelinePage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <>
       <header className="flex flex-wrap gap-4 items-center justify-between">
@@ -15,16 +19,21 @@ export default function PipelinePage() {
         </div>
       </header>
       <Suspense fallback={<p className="text-muted">Loading pipeline…</p>}>
-        <PipelineData />
+        <PipelineData searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function PipelineData() {
+async function PipelineData({ searchParams }: { searchParams: SearchParams }) {
   await connection(); // always fresh: heartbeats change by the minute
+  const sp = await searchParams;
+  const filter: PipelineFilter = {
+    category: PROSPECT_CATEGORIES.some((c) => c.id === sp.category) ? sp.category : undefined,
+    medium: CONTACT_MEDIUMS.some((m) => m.id === sp.medium) ? sp.medium : undefined,
+  };
   const now = new Date();
-  const p = await getPipeline(now);
+  const p = await getPipeline(now, filter);
   const f = p.funnel;
 
   return (
@@ -34,6 +43,8 @@ async function PipelineData() {
           Includes sample data (marked <b>Sample</b>). Real leads come in via <code>npm run import:leads</code>.
         </p>
       )}
+
+      <FilterBar filter={filter} mediumCounts={p.mediumCounts} />
 
       <section className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
         <Kpi label="Sourced" value={f.sourced} note={`${p.kpis.fromPermits} from permits`} />
@@ -208,11 +219,52 @@ function Card({ c }: { c: PipelineCard }) {
           {SOURCE_LABEL[c.source]}
           {c.city ? ` · ${c.city}` : ""}
         </span>
-        <span className="bg-[#EEF1F6] px-[7px] py-0.5 rounded capitalize">{c.type.replace("_", " ")}</span>
+        {c.category ? (
+          <span className="bg-[#E7EEFB] px-[7px] py-0.5 rounded">{categoryLabel(c.category)}</span>
+        ) : (
+          <span className="bg-[#EEF1F6] px-[7px] py-0.5 rounded capitalize">{c.type.replace("_", " ")}</span>
+        )}
+        {c.outreachMedium && (
+          <span className="bg-[#F3E9FB] px-[7px] py-0.5 rounded">{mediumLabel(c.outreachMedium)}</span>
+        )}
         {c.streaming > 0 && <span className="bg-live-soft text-live px-[7px] py-0.5 rounded">● {c.streaming} streaming</span>}
         {c.quiet > 0 && <span className="bg-quiet-soft text-quiet px-[7px] py-0.5 rounded">● {c.quiet} quiet</span>}
       </div>
       {c.nextStep && <span className="text-xs text-muted">Next: {c.nextStep}</span>}
     </article>
+  );
+}
+
+function FilterBar({ filter, mediumCounts }: { filter: PipelineFilter; mediumCounts: Record<string, number> }) {
+  const href = (next: PipelineFilter) => {
+    const q = new URLSearchParams();
+    if (next.category) q.set("category", next.category);
+    if (next.medium) q.set("medium", next.medium);
+    const s = q.toString();
+    return s ? `/?${s}` : "/";
+  };
+  const chip = (active: boolean) =>
+    `px-3 h-8 inline-flex items-center rounded-full border text-[13px] ${active ? "bg-ink text-white border-ink" : "bg-white border-line hover:bg-ground"}`;
+  return (
+    <section className="flex flex-wrap gap-x-8 gap-y-3" aria-label="Pipeline filters">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold tracking-[.06em] uppercase text-muted mr-1">Prospect category</span>
+        <Link href={href({ ...filter, category: undefined })} className={chip(!filter.category)}>All</Link>
+        {PROSPECT_CATEGORIES.map((c) => (
+          <Link key={c.id} href={href({ ...filter, category: c.id })} className={chip(filter.category === c.id)}>
+            {c.label}
+          </Link>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold tracking-[.06em] uppercase text-muted mr-1">Medium of contact</span>
+        <Link href={href({ ...filter, medium: undefined })} className={chip(!filter.medium)}>All</Link>
+        {CONTACT_MEDIUMS.map((m) => (
+          <Link key={m.id} href={href({ ...filter, medium: m.id })} className={chip(filter.medium === m.id)}>
+            {m.label} <span className="ml-1.5 font-mono text-[11px] opacity-70">{mediumCounts[m.id] ?? 0}</span>
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }

@@ -17,6 +17,10 @@ heavy equipment (excavators, wheel loaders). The CRM tracks every deployment
 - **Activity**: any touch: email, sms, call, site visit, walk-up, install, note.
 - **Permit signal**: a city grading/excavation permit matched to a contractor.
 
+- **Prospect category** (`accounts.category`, e.g. Warehouses) and **medium of contact**
+  (`accounts.outreachMedium`: cold email, cold call, gift basket). Both lists live in
+  `src/lib/outreach.ts`; add values there, not in the database.
+
 Pipeline stages, in order: `sourced → contacted → site_visit → closed → installed → live`.
 - `live` is **derived**, never set by hand: an account is live when at least one
   deployment has a heartbeat in the last 48 h (`src/lib/pipeline.ts`).
@@ -37,6 +41,7 @@ Pipeline stages, in order: `sourced → contacted → site_visit → closed → 
 - `npm run import:leads -- path/to/leads.csv` — import the real lead list
 - `npm run sync:permits` — permit signals (`PERMITS_MODE=mock` replays recorded real data offline)
 - `npm run import:cslb -- list.xlsx [--as-leads]` — CSLB list by classification + county
+- `npm run import:vcf -- contacts.vcf [--dry-run]` — business contacts from a phone export
 - `npm test` / `npm run build` / `npm run lint`
 
 ## Rules
@@ -47,6 +52,7 @@ Pipeline stages, in order: `sourced → contacted → site_visit → closed → 
   and sit inside `<Suspense>` (Cache Components).
 - Every integration lives behind an adapter in `src/integrations/<name>/` with a `mock`
   and a `live` implementation, chosen by env var. Mocked data is labelled in the UI.
+- Phone imports bring in **business contacts only** (company set, or matches a CRM contact).
 - Public-record adapters store **businesses only**. Never persist homeowner, owner or agent names.
 - Scoring changes must keep `src/lib/permit-score.test.ts` green; it encodes real permits a person judged.
 - **Never contact real prospects from this app.** Outbound email/SMS goes only to the

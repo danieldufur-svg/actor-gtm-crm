@@ -1,9 +1,16 @@
 import { expect, it } from "vitest";
 import { parseLeadsCsv } from "./leads-csv";
 
+it("reads prospect category and medium of contact", () => {
+  const { rows } = parseLeadsCsv("Company,Category,Medium of contact\nBay Cold Storage,Warehouse,Gift Basket\nX Co,Retail,phone\n");
+  expect(rows[0]).toMatchObject({ category: "warehouses", medium: "gift_basket" });
+  expect(rows[1].category).toBeUndefined(); // unknown categories are not guessed
+  expect(rows[1].medium).toBe("cold_call");
+});
+
 it("maps loose spreadsheet headers and normalises values", () => {
   const csv = [
-    "Company Name,Category,Lead Source,City,CSLB #,# Machines,Principal,Cell,Notes,Instagram",
+    "Company Name,Type,Lead Source,City,CSLB #,# Machines,Principal,Cell,Notes,Instagram",
     "Ridgeline Earthworks,Contractor,Permit,San Jose,123456,12,Pat Doe,555-0100,Grading permit,@ridge",
     "Peninsula Equipment,Dealer,google maps,Redwood City,,,,,,",
     ",Contractor,walk-up,Oakland,,,,,,",

@@ -15,6 +15,8 @@ export type PipelineCard = {
   score: number | null;
   fleetSize: number | null;
   nextStep: string | null;
+  category: string | null;
+  outreachMedium: string | null;
   isSample: boolean;
   stage: Stage;
   streaming: number;
@@ -30,7 +32,9 @@ export type MachineHealth = {
   quiet: boolean;
 };
 
-export async function getPipeline(now = new Date()) {
+export type PipelineFilter = { category?: string; medium?: string };
+
+export async function getPipeline(now = new Date(), filter: PipelineFilter = {}) {
   const db = await getDb();
   const [accts, machs, deps, permitRows] = await Promise.all([
     db.select().from(accounts).orderBy(desc(accounts.score)),
@@ -54,7 +58,7 @@ export async function getPipeline(now = new Date()) {
     depsByAccount.set(m.accountId, [...(depsByAccount.get(m.accountId) ?? []), d]);
   }
 
-  const cards: PipelineCard[] = accts.map((a) => {
+  const allCards: PipelineCard[] = accts.map((a) => {
     const ds = depsByAccount.get(a.id) ?? [];
     return {
       id: a.id,
@@ -65,6 +69,8 @@ export async function getPipeline(now = new Date()) {
       score: a.score,
       fleetSize: a.fleetSize,
       nextStep: a.nextStep,
+      category: a.category,
+      outreachMedium: a.outreachMedium,
       isSample: a.isSample,
       stage: effectiveStage(a.stage, ds, now),
       streaming: ds.filter((d) => isStreaming(d, now)).length,
@@ -72,6 +78,13 @@ export async function getPipeline(now = new Date()) {
       dataHours7d: ds.reduce((sum, d) => sum + d.dataHours7d, 0),
     };
   });
+
+  const mediumCounts = Object.fromEntries(
+    ["cold_email", "cold_call", "gift_basket"].map((m) => [m, allCards.filter((c) => c.outreachMedium === m).length]),
+  ) as Record<string, number>;
+  const cards = allCards.filter(
+    (c) => (!filter.category || c.category === filter.category) && (!filter.medium || c.outreachMedium === filter.medium),
+  );
 
   const byStage = Object.fromEntries(
     STAGE_ORDER.map((s) => [s, cards.filter((c) => c.stage === s)]),
@@ -99,11 +112,12 @@ export async function getPipeline(now = new Date()) {
       liveMachines: deps.filter((d) => isStreaming(d, now)).length,
       quietMachines: deps.filter((d) => isQuiet(d, now)).length,
       dataHours7d: deps.reduce((s, d) => s + d.dataHours7d, 0),
-      fromPermits: accts.filter((a) => a.source === "permit").length,
+      fromPermits: cards.filter((c) => c.source === "permit").length,
     },
     health,
     permits: permitRows.map((r) => ({ ...r.p, classes: r.classes ?? [], accountName: r.accountName })),
     hasSample: accts.some((a) => a.isSample),
+    mediumCounts,
   };
 }
 
@@ -113,9 +127,10 @@ export async function getIntegrationStatus(): Promise<IntegrationStatus[]> {
   const db = await getDb();
   const lastRun = async (integration: string) =>
     (await db.select().from(syncRuns).where(eq(syncRuns.integration, integration)).orderBy(desc(syncRuns.startedAt)).limit(1))[0];
-  const [permitsRun, cslbRun, [{ n: licenseCount }], [{ n: permitCount }]] = await Promise.all([
+  const [permitsRun, cslbRun, phoneRun, [{ n: licenseCount }], [{ n: permitCount }]] = await Promise.all([
     lastRun("permits"),
     lastRun("cslb"),
+    lastRun("phone"),
     db.select({ n: sql<number>`count(*)::int` }).from(licenses),
     db.select({ n: sql<number>`count(*)::int` }).from(permits).where(and(eq(permits.tier, "lead"))),
   ]);
@@ -134,7 +149,12 @@ export async function getIntegrationStatus(): Promise<IntegrationStatus[]> {
       status: licenseCount > 0 ? "live" : "planned",
       detail: licenseCount > 0 ? `${licenseCount.toLocaleString()} on file · ${time(cslbRun?.finishedAt)}` : "import a list",
     },
-    { name: "Gmail", status: "planned", detail: "" },
+    {
+      name: "Phone contacts",
+      status: phoneRun ? "live" : "planned",
+      detail: phoneRun ? `${phoneRun.stats.contactsAdded ?? 0} added · ${time(phoneRun.finishedAt)}` : "vCard import",
+    },
+    { name: "Cold email", status: "planned", detail: "" },
     { name: "Twilio SMS", status: "planned", detail: "" },
     { name: "Cal.com", status: "planned", detail: "" },
     { name: "Dropbox Sign", status: "planned", detail: "" },

@@ -4,14 +4,13 @@
  */
 import { eq } from "drizzle-orm";
 import { createDb } from "../src/db/client";
-import { accounts, activities, contacts, deployments, machines, permits } from "../src/db/schema";
+import { accounts, activities, contacts, deployments, machines } from "../src/db/schema";
 
 const db = await createDb();
 const now = Date.now();
 const hoursAgo = (h: number) => new Date(now - h * 3600_000);
 
 await db.delete(accounts).where(eq(accounts.isSample, true));
-await db.delete(permits);
 
 type Seed = {
   name: string;
@@ -26,9 +25,8 @@ type Seed = {
 };
 
 const seeds: Seed[] = [
-  { name: "Ridgeline Earthworks", type: "contractor", stage: "sourced", source: "permit", city: "San Jose", score: 86, nextStep: "Text principal re: grading permit" },
-  { name: "Peninsula Equipment Sales", type: "dealer", stage: "sourced", source: "places", city: "Redwood City", score: 74, nextStep: "Intro to dealer principal" },
-  { name: "Bayview Site Prep", type: "fleet_owner", stage: "contacted", source: "permit", city: "Concord", fleetSize: 9, nextStep: "Book yard visit" },
+    { name: "Peninsula Equipment Sales", type: "dealer", stage: "sourced", source: "places", city: "Redwood City", score: 74, nextStep: "Intro to dealer principal" },
+  { name: "Bayview Site Prep", type: "fleet_owner", stage: "contacted", source: "referral", city: "Concord", fleetSize: 9, nextStep: "Book yard visit" },
   { name: "Coastal Trench Co.", type: "fleet_renter", stage: "contacted", source: "fleet_rental", city: "Hayward", nextStep: "Follow-up email day 3" },
   { name: "Delta Valley Grading", type: "contractor", stage: "site_visit", source: "walk_up", city: "Livermore", fleetSize: 6, nextStep: "Yard visit Tue 7:00" },
   { name: "Mission Hill Excavating", type: "contractor", stage: "closed", source: "referral", city: "San Francisco", nextStep: "Install Thu, 3 units" },
@@ -37,7 +35,7 @@ const seeds: Seed[] = [
     machines: [{ make: "Bobcat", model: "E35", kind: "excavator", unit: "AU-0131", hb: null }],
   },
   {
-    name: "Ridgeview Contractors", type: "contractor", stage: "live", source: "permit", city: "San Jose", fleetSize: 5, nextStep: "Instrument Deere 210G",
+    name: "Ridgeview Contractors", type: "contractor", stage: "live", source: "dealer_network", city: "San Jose", fleetSize: 5, nextStep: "Instrument Deere 210G",
     machines: [
       { make: "Caterpillar", model: "308 CR", kind: "excavator", unit: "AU-0117", hb: 0.03, hours: 46.5 },
       { make: "Kubota", model: "KX040", kind: "excavator", unit: "AU-0118", hb: 0.1, hours: 39 },
@@ -74,11 +72,7 @@ for (const s of seeds) {
   }
 }
 
-await db.insert(permits).values([
-  { permitNumber: "GR-26-0412", city: "San Jose", scope: "Mass grading, 4.2 acres", contractorName: "Ridgeline Earthworks", contractorLicense: "A" },
-  { permitNumber: "EX-26-1178", city: "Oakland", scope: "Foundation excavation", contractorName: "Harbor Point Builders", contractorLicense: "B" },
-  { permitNumber: "GR-26-0397", city: "Concord", scope: "Site grading + trench", contractorName: "Bayview Site Prep", contractorLicense: "C-12" },
-]);
 
-console.log(`Seeded ${seeds.length} sample accounts and 3 sample permits.`);
+
+console.log(`Seeded ${seeds.length} sample accounts. Run npm run sync:permits for real permit signals.`);
 process.exit(0);

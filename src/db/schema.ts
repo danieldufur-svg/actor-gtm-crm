@@ -8,6 +8,9 @@ import {
   timestamp,
   date,
   boolean,
+  jsonb,
+  uniqueIndex,
+  index,
 } from "drizzle-orm/pg-core";
 
 export const accountType = pgEnum("account_type", [
@@ -122,19 +125,63 @@ export const activities = pgTable("activities", {
   ...timestamps,
 });
 
-export const permits = pgTable("permits", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  permitNumber: text("permit_number").notNull(),
-  city: text("city").notNull(),
-  scope: text("scope"),
-  contractorName: text("contractor_name"),
-  contractorLicense: text("contractor_license"),
-  accountId: uuid("account_id").references(() => accounts.id, { onDelete: "set null" }),
-  issuedOn: date("issued_on"),
+export const permits = pgTable(
+  "permits",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    source: text("source").notNull(), // "sf" | "san_jose" | ...
+    permitNumber: text("permit_number").notNull(),
+    city: text("city").notNull(),
+    address: text("address"),
+    description: text("description"),
+    workType: text("work_type"),
+    subtype: text("subtype"),
+    valuation: real("valuation"),
+    issuedOn: date("issued_on"),
+    contractorName: text("contractor_name"),
+    contractorLicense: text("contractor_license"),
+    ownerBuilder: boolean("owner_builder").notNull().default(false),
+    lat: real("lat"),
+    lng: real("lng"),
+    sourceUrl: text("source_url"),
+    score: integer("score").notNull().default(0),
+    tier: text("tier").notNull().default("low"), // lead | watch | low
+    reasons: jsonb("reasons").$type<string[]>().notNull().default([]),
+    accountId: uuid("account_id").references(() => accounts.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("permits_source_number").on(t.source, t.permitNumber), index("permits_score").on(t.score)],
+);
+
+/** CSLB license list rows (public business records). */
+export const licenses = pgTable("licenses", {
+  licenseNumber: text("license_number").primaryKey(),
+  businessName: text("business_name").notNull(),
+  address: text("address"),
+  city: text("city"),
+  county: text("county"),
+  zip: text("zip"),
+  phone: text("phone"),
+  status: text("status"),
+  classifications: jsonb("classifications").$type<string[]>().notNull().default([]),
+  heavyScore: integer("heavy_score").notNull().default(0),
+  expiresOn: date("expires_on"),
   ...timestamps,
+});
+
+export const syncRuns = pgTable("sync_runs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  integration: text("integration").notNull(), // "permits" | "cslb"
+  mode: text("mode").notNull(), // live | mock | file
+  ok: boolean("ok").notNull(),
+  stats: jsonb("stats").$type<Record<string, number>>().notNull().default({}),
+  error: text("error"),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
 });
 
 export type Account = typeof accounts.$inferSelect;
 export type Deployment = typeof deployments.$inferSelect;
+export type Permit = typeof permits.$inferSelect;
 export type Stage = (typeof stage.enumValues)[number];
 export const STAGES = stage.enumValues;

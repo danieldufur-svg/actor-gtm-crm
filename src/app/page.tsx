@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { getPipeline, type PipelineCard } from "@/lib/queries";
 import { conversion, formatAgo, STAGE_LABEL, STAGE_ORDER } from "@/lib/pipeline";
+import { syncPermitsNow } from "./actions";
+import { SyncButton } from "@/components/sync-button";
 
 export default function PipelinePage() {
   return (
@@ -66,37 +68,76 @@ async function PipelineData() {
       </section>
 
       <section className="flex flex-wrap gap-4">
-        <div className="flex-[3_1_520px] min-w-0 bg-white border border-line rounded-[10px]">
-          <div className="flex justify-between items-center px-4 py-3.5">
-            <h2 className="font-display text-[17px] font-semibold">New permit signals</h2>
-            <span className="text-xs text-muted">City open data (sample until connected)</span>
+        <div className="flex-[3_1_560px] min-w-0 bg-white border border-line rounded-[10px]">
+          <div className="flex flex-wrap gap-3 justify-between items-center px-4 py-3.5">
+            <div className="flex flex-col gap-0.5">
+              <h2 className="font-display text-[17px] font-semibold">Permit signals</h2>
+              <span className="text-xs text-muted">SF DBI + San José open data, scored for excavator work · matched to CSLB</span>
+            </div>
+            <form action={syncPermitsNow}>
+              <SyncButton />
+            </form>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-[13px] border-separate border-spacing-0">
-              <thead>
-                <tr className="text-[11px] tracking-[.06em] uppercase text-muted bg-[#FAF9F6] text-left">
-                  <th scope="col" className="px-3 py-2.5 font-semibold border-b border-line">Permit</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold border-b border-line">City</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold border-b border-line">Scope</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold border-b border-line">Contractor</th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold border-b border-line">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {p.permits.map((r) => (
-                  <tr key={r.id} className="[&>td]:px-3 [&>td]:py-2.5 [&>td]:border-b [&>td]:border-line last:[&>td]:border-b-0">
-                    <td className="font-mono">{r.permitNumber}</td>
-                    <td>{r.city}</td>
-                    <td>{r.scope}</td>
-                    <td>
-                      {r.contractorName} <span className="text-muted">· {r.contractorLicense}</span>
-                    </td>
-                    <td className={r.inPipeline ? "text-live" : "text-link"}>{r.inPipeline ? "In pipeline" : "New lead"}</td>
+          {p.permits.length === 0 ? (
+            <p className="px-4 pb-4 text-sm text-muted">No permits yet. Press Sync now or run <code>npm run sync:permits</code>.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-[13px] border-separate border-spacing-0">
+                <thead>
+                  <tr className="text-[11px] tracking-[.06em] uppercase text-muted bg-[#FAF9F6] text-left [&>th]:px-3 [&>th]:py-2.5 [&>th]:font-semibold [&>th]:border-b [&>th]:border-line">
+                    <th scope="col" className="w-[9%]">Score</th>
+                    <th scope="col" className="w-[33%]">Work</th>
+                    <th scope="col" className="w-[24%]">Site</th>
+                    <th scope="col" className="w-[34%]">Builder</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {p.permits.map((r) => (
+                    <tr key={r.id} className="align-top [&>td]:px-3 [&>td]:py-2.5 [&>td]:border-b [&>td]:border-line last:[&>td]:border-b-0">
+                      <td>
+                        <span
+                          className={`inline-block font-mono text-xs px-1.5 py-0.5 rounded ${r.tier === "lead" ? "bg-live-soft text-live" : "bg-amber-soft text-[#7A5600]"}`}
+                          title={r.reasons.join(" · ")}
+                        >
+                          {r.score}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="line-clamp-2">{r.description}</div>
+                        <div className="text-xs text-muted mt-0.5">{r.reasons.slice(0, 3).join(" · ")}</div>
+                      </td>
+                      <td>
+                        <div>{r.address}</div>
+                        <div className="text-xs text-muted mt-0.5">
+                          {r.city} · {fmtDate(r.issuedOn)} ·{" "}
+                          <a href={r.sourceUrl ?? "#"} className="text-link hover:underline" target="_blank" rel="noreferrer">
+                            {r.permitNumber}
+                          </a>
+                        </div>
+                      </td>
+                      <td>
+                        {r.ownerBuilder ? (
+                          <>
+                            <div className="text-[#7A5600]">Owner-builder</div>
+                            <div className="text-xs text-muted mt-0.5">Find who&apos;s doing the earthwork</div>
+                          </>
+                        ) : (
+                          <>
+                            <div>{r.accountName ?? r.contractorName}</div>
+                            <div className="text-xs text-muted mt-0.5">
+                              {r.contractorLicense ? `CSLB ${r.contractorLicense}` : "license not in feed"}
+                              {r.classes.length > 0 && ` · ${r.classes.join(", ")}`}
+                              {r.accountId ? <span className="text-live"> · in pipeline</span> : r.tier === "watch" ? " · watching" : ""}
+                            </div>
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
         <div className="flex-[2_1_320px] min-w-0 bg-white border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-3">
@@ -121,6 +162,11 @@ async function PipelineData() {
       </section>
     </>
   );
+}
+
+function fmtDate(d: string | null) {
+  if (!d) return "—";
+  return new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
 function pct(from: number, to: number) {

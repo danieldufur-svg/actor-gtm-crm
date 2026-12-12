@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { connection } from "next/server";
+import { getIntegrationStatus } from "@/lib/queries";
 
 const NAV = [
   { href: "/", label: "Pipeline" },
@@ -9,20 +12,7 @@ const NAV = [
   { href: "#", label: "Lead sources" },
 ];
 
-// Status reflects what is actually wired up; update as each adapter goes live.
-const INTEGRATIONS: { name: string; status: "live" | "mock" | "planned" }[] = [
-  { name: "CSV lead import", status: "live" },
-  { name: "City permits", status: "planned" },
-  { name: "CSLB licenses", status: "planned" },
-  { name: "Gmail", status: "planned" },
-  { name: "Twilio SMS", status: "planned" },
-  { name: "Cal.com", status: "planned" },
-  { name: "Dropbox Sign", status: "planned" },
-  { name: "Telematics (AEMP)", status: "mock" },
-  { name: "Slack alerts", status: "planned" },
-];
-
-const DOT = { live: "text-[#6FCF97]", mock: "text-[#F2C14E]", planned: "text-[#9A9DA4]" };
+const DOT = { live: "text-[#6FCF97]", mock: "text-[#F2C14E]", error: "text-[#FF8A80]", planned: "text-[#9A9DA4]" };
 
 export function Sidebar() {
   return (
@@ -48,13 +38,24 @@ export function Sidebar() {
       </ul>
       <div className="flex flex-col gap-2.5 text-xs">
         <span className="text-[11px] tracking-[.08em] uppercase text-[#9A9DA4]">Integrations</span>
-        {INTEGRATIONS.map((i) => (
-          <div key={i.name} className="flex justify-between gap-2">
-            <span>{i.name}</span>
-            <span className={DOT[i.status]}>● {i.status}</span>
-          </div>
-        ))}
+        <Suspense fallback={<span className="text-[#9A9DA4]">Loading…</span>}>
+          <Integrations />
+        </Suspense>
       </div>
     </nav>
   );
+}
+
+async function Integrations() {
+  await connection();
+  const list = await getIntegrationStatus();
+  return list.map((i) => (
+    <div key={i.name} className="flex flex-col gap-0.5">
+      <div className="flex justify-between gap-2">
+        <span>{i.name}</span>
+        <span className={DOT[i.status]}>● {i.status}</span>
+      </div>
+      {i.detail && <span className="text-[11px] text-[#9A9DA4]">{i.detail}</span>}
+    </div>
+  ));
 }

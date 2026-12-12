@@ -1,10 +1,10 @@
 import "server-only";
-import { desc } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Stage } from "@/db/schema";
 import { effectiveStage, funnelCounts, isQuiet, isStreaming, STAGE_ORDER } from "./pipeline";
 
-const { accounts, machines, deployments, permits } = schema;
+const { accounts, machines, deployments, permits, licenses, syncRuns } = schema;
 
 export type PipelineCard = {
   id: string;
@@ -36,7 +36,14 @@ export async function getPipeline(now = new Date()) {
     db.select().from(accounts).orderBy(desc(accounts.score)),
     db.select().from(machines),
     db.select().from(deployments),
-    db.select().from(permits).orderBy(desc(permits.createdAt)).limit(10),
+    db
+      .select({ p: permits, classes: licenses.classifications, accountName: accounts.name })
+      .from(permits)
+      .leftJoin(licenses, eq(licenses.licenseNumber, permits.contractorLicense))
+      .leftJoin(accounts, eq(accounts.id, permits.accountId))
+      .where(inArray(permits.tier, ["lead", "watch"]))
+      .orderBy(desc(permits.score), desc(permits.issuedOn))
+      .limit(12),
   ]);
 
   const machineById = new Map(machs.map((m) => [m.id, m]));
@@ -85,8 +92,6 @@ export async function getPipeline(now = new Date()) {
     })
     .sort((a, b) => Number(b.quiet) - Number(a.quiet));
 
-  const knownNames = new Set(accts.map((a) => a.name.toLowerCase()));
-
   return {
     byStage,
     funnel: funnelCounts(cards.map((c) => c.stage)),
@@ -97,10 +102,43 @@ export async function getPipeline(now = new Date()) {
       fromPermits: accts.filter((a) => a.source === "permit").length,
     },
     health,
-    permits: permitRows.map((p) => ({
-      ...p,
-      inPipeline: !!p.contractorName && knownNames.has(p.contractorName.toLowerCase()),
-    })),
+    permits: permitRows.map((r) => ({ ...r.p, classes: r.classes ?? [], accountName: r.accountName })),
     hasSample: accts.some((a) => a.isSample),
   };
+}
+
+export type IntegrationStatus = { name: string; status: "live" | "mock" | "error" | "planned"; detail: string };
+
+export async function getIntegrationStatus(): Promise<IntegrationStatus[]> {
+  const db = await getDb();
+  const lastRun = async (integration: string) =>
+    (await db.select().from(syncRuns).where(eq(syncRuns.integration, integration)).orderBy(desc(syncRuns.startedAt)).limit(1))[0];
+  const [permitsRun, cslbRun, [{ n: licenseCount }], [{ n: permitCount }]] = await Promise.all([
+    lastRun("permits"),
+    lastRun("cslb"),
+    db.select({ n: sql<number>`count(*)::int` }).from(licenses),
+    db.select({ n: sql<number>`count(*)::int` }).from(permits).where(and(eq(permits.tier, "lead"))),
+  ]);
+  const time = (d?: Date | null) =>
+    d ? d.toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "never";
+
+  return [
+    { name: "CSV lead import", status: "live", detail: "script" },
+    {
+      name: "City permits",
+      status: !permitsRun ? "planned" : !permitsRun.ok ? "error" : permitsRun.mode === "mock" ? "mock" : "live",
+      detail: permitsRun ? `${time(permitsRun.finishedAt)} · ${permitCount} leads` : "not synced",
+    },
+    {
+      name: "CSLB licenses",
+      status: licenseCount > 0 ? "live" : "planned",
+      detail: licenseCount > 0 ? `${licenseCount.toLocaleString()} on file · ${time(cslbRun?.finishedAt)}` : "import a list",
+    },
+    { name: "Gmail", status: "planned", detail: "" },
+    { name: "Twilio SMS", status: "planned", detail: "" },
+    { name: "Cal.com", status: "planned", detail: "" },
+    { name: "Dropbox Sign", status: "planned", detail: "" },
+    { name: "Telematics (AEMP)", status: "mock", detail: "" },
+    { name: "Slack alerts", status: "planned", detail: "" },
+  ];
 }

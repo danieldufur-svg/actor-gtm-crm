@@ -35,6 +35,8 @@ Pipeline stages, in order: `sourced → contacted → site_visit → closed → 
 - `npm run db:migrate` — apply migrations
 - `npm run db:seed` — load sample data (clearly labelled sample)
 - `npm run import:leads -- path/to/leads.csv` — import the real lead list
+- `npm run sync:permits` — permit signals (`PERMITS_MODE=mock` replays recorded real data offline)
+- `npm run import:cslb -- list.xlsx [--as-leads]` — CSLB list by classification + county
 - `npm test` / `npm run build` / `npm run lint`
 
 ## Rules
@@ -45,6 +47,8 @@ Pipeline stages, in order: `sourced → contacted → site_visit → closed → 
   and sit inside `<Suspense>` (Cache Components).
 - Every integration lives behind an adapter in `src/integrations/<name>/` with a `mock`
   and a `live` implementation, chosen by env var. Mocked data is labelled in the UI.
+- Public-record adapters store **businesses only**. Never persist homeowner, owner or agent names.
+- Scoring changes must keep `src/lib/permit-score.test.ts` green; it encodes real permits a person judged.
 - **Never contact real prospects from this app.** Outbound email/SMS goes only to the
   sandbox addresses in `.env` (`SANDBOX_EMAIL`, `SANDBOX_PHONE`).
 - No secrets in code or commits; use `.env.local` (git-ignored) and `.env.example`.

@@ -54,6 +54,22 @@ CREATE TABLE "deployments" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "licenses" (
+	"license_number" text PRIMARY KEY NOT NULL,
+	"business_name" text NOT NULL,
+	"address" text,
+	"city" text,
+	"county" text,
+	"zip" text,
+	"phone" text,
+	"status" text,
+	"classifications" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"heavy_score" integer DEFAULT 0 NOT NULL,
+	"expires_on" date,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "machines" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"account_id" uuid NOT NULL,
@@ -68,19 +84,44 @@ CREATE TABLE "machines" (
 --> statement-breakpoint
 CREATE TABLE "permits" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"source" text NOT NULL,
 	"permit_number" text NOT NULL,
 	"city" text NOT NULL,
-	"scope" text,
+	"address" text,
+	"description" text,
+	"work_type" text,
+	"subtype" text,
+	"valuation" real,
+	"issued_on" date,
 	"contractor_name" text,
 	"contractor_license" text,
+	"owner_builder" boolean DEFAULT false NOT NULL,
+	"lat" real,
+	"lng" real,
+	"source_url" text,
+	"score" integer DEFAULT 0 NOT NULL,
+	"tier" text DEFAULT 'low' NOT NULL,
+	"reasons" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"account_id" uuid,
-	"issued_on" date,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "sync_runs" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"integration" text NOT NULL,
+	"mode" text NOT NULL,
+	"ok" boolean NOT NULL,
+	"stats" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"error" text,
+	"started_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"finished_at" timestamp with time zone
 );
 --> statement-breakpoint
 ALTER TABLE "activities" ADD CONSTRAINT "activities_account_id_accounts_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."accounts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "contacts" ADD CONSTRAINT "contacts_account_id_accounts_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."accounts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "deployments" ADD CONSTRAINT "deployments_machine_id_machines_id_fk" FOREIGN KEY ("machine_id") REFERENCES "public"."machines"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "machines" ADD CONSTRAINT "machines_account_id_accounts_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."accounts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "permits" ADD CONSTRAINT "permits_account_id_accounts_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."accounts"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "permits" ADD CONSTRAINT "permits_account_id_accounts_id_fk" FOREIGN KEY ("account_id") REFERENCES "public"."accounts"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "permits_source_number" ON "permits" USING btree ("source","permit_number");--> statement-breakpoint
+CREATE INDEX "permits_score" ON "permits" USING btree ("score");

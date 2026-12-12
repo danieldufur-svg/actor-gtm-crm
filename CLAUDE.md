@@ -21,6 +21,9 @@ heavy equipment (excavators, wheel loaders). The CRM tracks every deployment
   (`accounts.outreachMedium`: cold email, cold call, gift basket). Both lists live in
   `src/lib/outreach.ts`; add values there, not in the database.
 
+- **Calls** are activities with `kind = "call"`, a `contactId` and an `outcome`
+  (`src/lib/calls.ts`). A first real conversation moves an account from Sourced to Contacted.
+
 Pipeline stages, in order: `sourced → contacted → site_visit → closed → installed → live`.
 - `live` is **derived**, never set by hand: an account is live when at least one
   deployment has a heartbeat in the last 48 h (`src/lib/pipeline.ts`).
@@ -57,6 +60,7 @@ Pipeline stages, in order: `sourced → contacted → site_visit → closed → 
 - Scoring changes must keep `src/lib/permit-score.test.ts` green; it encodes real permits a person judged.
 - **Never contact real prospects from this app.** Outbound email/SMS goes only to the
   sandbox addresses in `.env` (`SANDBOX_EMAIL`, `SANDBOX_PHONE`).
+- The app holds people's contact details: a deployed copy must set `APP_PASSWORD` (see `src/proxy.ts`).
 - No secrets in code or commits; use `.env.local` (git-ignored) and `.env.example`.
 - Visual direction: see the Design mockup — ground `#F4F3EF`, ink `#16171A`,
   accent amber `#F2A900` (fills only), live green `#1F7A4D`, quiet red `#B4231B`;

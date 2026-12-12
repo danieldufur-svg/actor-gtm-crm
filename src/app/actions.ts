@@ -4,6 +4,11 @@ import { desc, eq } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { getDb, schema } from "@/db";
 import { syncPermits } from "@/integrations/permits/sync";
+import { z } from "zod";
+import { nameKey } from "@/lib/business-name";
+import { isCallOutcome, outcomeLabel, stageAfterCall } from "@/lib/calls";
+import { normalizePhone } from "@/lib/vcard";
+import type { Stage } from "@/db/schema";
 
 const MIN_INTERVAL_MS = 5 * 60_000;
 
@@ -24,5 +29,74 @@ export async function syncPermitsNow(): Promise<void> {
     return;
   }
   await syncPermits(db);
+  refresh();
+}
+
+
+const callForm = z.object({
+  contactId: z.string().uuid(),
+  outcome: z.string().refine(isCallOutcome, "Pick an outcome"),
+  notes: z.string().trim().max(2000).optional().default(""),
+  nextStep: z.string().trim().max(300).optional().default(""),
+});
+
+/** Log a call against a contact; a first real conversation moves the account to Contacted. */
+export async function logCall(formData: FormData): Promise<void> {
+  const f = callForm.parse(Object.fromEntries(formData));
+  const db = await getDb();
+  const [contact] = await db.select().from(schema.contacts).where(eq(schema.contacts.id, f.contactId)).limit(1);
+  if (!contact) throw new Error("Contact not found");
+  const [account] = await db.select().from(schema.accounts).where(eq(schema.accounts.id, contact.accountId)).limit(1);
+  const outcome = f.outcome as Parameters<typeof stageAfterCall>[1];
+
+  await db.insert(schema.activities).values({
+    accountId: contact.accountId,
+    contactId: contact.id,
+    kind: "call",
+    outcome,
+    integration: "manual",
+    summary: f.notes || `${outcomeLabel(outcome)}: ${contact.name}`,
+  });
+  await db
+    .update(schema.accounts)
+    .set({
+      stage: stageAfterCall(account.stage, outcome) as Stage,
+      outreachMedium: account.outreachMedium ?? "cold_call",
+      ...(f.nextStep ? { nextStep: f.nextStep } : {}),
+      updatedAt: new Date(),
+    })
+    .where(eq(schema.accounts.id, account.id));
+  refresh();
+}
+
+const contactForm = z.object({
+  name: z.string().trim().min(1, "Name is required").max(200),
+  company: z.string().trim().min(1, "Company is required").max(200),
+  role: z.string().trim().max(200).optional().default(""),
+  phone: z.string().trim().max(40).optional().default(""),
+  email: z.string().trim().max(200).optional().default(""),
+});
+
+/** Add a person; attaches to the company if it exists (by normalised name), else creates it as Sourced. */
+export async function addContact(formData: FormData): Promise<void> {
+  const f = contactForm.parse(Object.fromEntries(formData));
+  const db = await getDb();
+  const accts = await db.select({ id: schema.accounts.id, name: schema.accounts.name }).from(schema.accounts);
+  let accountId = accts.find((a) => nameKey(a.name) === nameKey(f.company))?.id;
+  if (!accountId) {
+    const [a] = await db
+      .insert(schema.accounts)
+      .values({ name: f.company, stage: "sourced", source: "manual_import", outreachMedium: "cold_call" })
+      .returning({ id: schema.accounts.id });
+    accountId = a.id;
+  }
+  await db.insert(schema.contacts).values({
+    accountId,
+    name: f.name,
+    role: f.role || null,
+    phone: f.phone ? normalizePhone(f.phone) ?? f.phone : null,
+    email: f.email ? f.email.toLowerCase() : null,
+    preferredChannel: f.phone ? "phone" : f.email ? "email" : null,
+  });
   refresh();
 }

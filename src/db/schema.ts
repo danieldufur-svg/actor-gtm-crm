@@ -121,7 +121,9 @@ export const activities = pgTable("activities", {
   accountId: uuid("account_id")
     .notNull()
     .references(() => accounts.id, { onDelete: "cascade" }),
+  contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "set null" }),
   kind: activityKind("kind").notNull(),
+  outcome: text("outcome"), // calls: see src/lib/calls.ts CALL_OUTCOMES
   summary: text("summary").notNull(),
   integration: text("integration"),
   occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),

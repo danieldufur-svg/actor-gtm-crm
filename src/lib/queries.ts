@@ -3,6 +3,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Stage } from "@/db/schema";
 import { effectiveStage, funnelCounts, isQuiet, isStreaming, STAGE_ORDER } from "./pipeline";
+import { summarizeCalls, type CallSummary } from "./calls";
 
 const { accounts, machines, deployments, permits, licenses, syncRuns } = schema;
 
@@ -161,4 +162,105 @@ export async function getIntegrationStatus(): Promise<IntegrationStatus[]> {
     { name: "Telematics (AEMP)", status: "mock", detail: "" },
     { name: "Slack alerts", status: "planned", detail: "" },
   ];
+}
+
+export type ContactRow = {
+  id: string;
+  name: string;
+  role: string | null;
+  phone: string | null;
+  email: string | null;
+  accountId: string;
+  accountName: string;
+  stage: string;
+  category: string | null;
+  isSample: boolean;
+  calls: CallSummary;
+  history: { at: Date; outcome: string | null; summary: string }[];
+};
+
+export type ContactFilter = { q?: string; status?: "not_called" | "called"; outcome?: string };
+
+export async function getContacts(filter: ContactFilter = {}) {
+  const db = await getDb();
+  const [rows, callRows] = await Promise.all([
+    db
+      .select({ c: schema.contacts, accountName: accounts.name, stage: accounts.stage, category: accounts.category, isSample: accounts.isSample })
+      .from(schema.contacts)
+      .innerJoin(accounts, eq(accounts.id, schema.contacts.accountId))
+      .orderBy(accounts.name, schema.contacts.name),
+    db
+      .select({
+        contactId: schema.activities.contactId,
+        occurredAt: schema.activities.occurredAt,
+        outcome: schema.activities.outcome,
+        summary: schema.activities.summary,
+      })
+      .from(schema.activities)
+      .where(eq(schema.activities.kind, "call"))
+      .orderBy(desc(schema.activities.occurredAt)),
+  ]);
+
+  const callsBy = new Map<string, typeof callRows>();
+  for (const c of callRows) if (c.contactId) callsBy.set(c.contactId, [...(callsBy.get(c.contactId) ?? []), c]);
+
+  const all: ContactRow[] = rows.map((r) => {
+    const calls = callsBy.get(r.c.id) ?? [];
+    return {
+      id: r.c.id,
+      name: r.c.name,
+      role: r.c.role,
+      phone: r.c.phone,
+      email: r.c.email,
+      accountId: r.c.accountId,
+      accountName: r.accountName,
+      stage: r.stage,
+      category: r.category,
+      isSample: r.isSample,
+      calls: summarizeCalls(calls),
+      history: calls.slice(0, 5).map((c) => ({ at: c.occurredAt, outcome: c.outcome, summary: c.summary })),
+    };
+  });
+
+  const q = filter.q?.trim().toLowerCase();
+  const list = all.filter(
+    (c) =>
+      (!q || [c.name, c.accountName, c.phone ?? "", c.email ?? "", c.role ?? ""].some((v) => v.toLowerCase().includes(q))) &&
+      (!filter.status || c.calls.status === filter.status) &&
+      (!filter.outcome || c.calls.lastOutcome === filter.outcome),
+  );
+  // People you haven't called first, then the ones called longest ago.
+  list.sort((a, b) => (a.calls.lastAt?.getTime() ?? 0) - (b.calls.lastAt?.getTime() ?? 0));
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return {
+    contacts: list,
+    counts: {
+      all: all.length,
+      notCalled: all.filter((c) => c.calls.status === "not_called").length,
+      called: all.filter((c) => c.calls.status === "called").length,
+      callsToday: callRows.filter((c) => c.occurredAt >= today).length,
+    },
+    accountNames: [...new Set(rows.map((r) => r.accountName))].sort(),
+  };
+}
+
+export async function getRecentCalls(limit = 8) {
+  const db = await getDb();
+  return db
+    .select({
+      id: schema.activities.id,
+      at: schema.activities.occurredAt,
+      outcome: schema.activities.outcome,
+      summary: schema.activities.summary,
+      contactName: schema.contacts.name,
+      accountName: accounts.name,
+    })
+    .from(schema.activities)
+    .leftJoin(schema.contacts, eq(schema.contacts.id, schema.activities.contactId))
+    .innerJoin(accounts, eq(accounts.id, schema.activities.accountId))
+    .where(eq(schema.activities.kind, "call"))
+    .orderBy(desc(schema.activities.occurredAt))
+    .limit(limit);
 }

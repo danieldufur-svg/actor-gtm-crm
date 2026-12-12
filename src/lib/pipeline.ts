@@ -65,6 +65,7 @@ export function conversion(from: number, to: number): number | null {
 export function formatAgo(date: Date | null, now = new Date()): string {
   if (!date) return "never";
   const mins = Math.max(0, Math.round((now.getTime() - date.getTime()) / 60000));
+  if (mins < 1) return "just now";
   if (mins < 60) return `${mins} min ago`;
   const hours = Math.round(mins / 60);
   if (hours < 48) return `${hours} h ago`;

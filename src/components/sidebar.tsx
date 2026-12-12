@@ -1,16 +1,8 @@
-import Link from "next/link";
+import { NavLinks } from "./nav-links";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { getIntegrationStatus } from "@/lib/queries";
 
-const NAV = [
-  { href: "/", label: "Pipeline" },
-  { href: "#", label: "Accounts" },
-  { href: "#", label: "Machines" },
-  { href: "#", label: "Deployments" },
-  { href: "#", label: "Field log" },
-  { href: "#", label: "Lead sources" },
-];
 
 const DOT = { live: "text-[#6FCF97]", mock: "text-[#F2C14E]", error: "text-[#FF8A80]", planned: "text-[#9A9DA4]" };
 
@@ -24,18 +16,7 @@ export function Sidebar() {
           <span className="text-[11px] text-[#9A9DA4]">Prototype</span>
         </div>
       </div>
-      <ul className="flex flex-col gap-0.5 text-sm">
-        {NAV.map((n) => (
-          <li key={n.label}>
-            <Link
-              href={n.href}
-              className={`block px-3 py-2 rounded-md ${n.label === "Pipeline" ? "bg-[#26282B] text-white" : "hover:bg-[#1c1e20]"}`}
-            >
-              {n.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <NavLinks />
       <div className="flex flex-col gap-2.5 text-xs">
         <span className="text-[11px] tracking-[.08em] uppercase text-[#9A9DA4]">Integrations</span>
         <Suspense fallback={<span className="text-[#9A9DA4]">Loading…</span>}>

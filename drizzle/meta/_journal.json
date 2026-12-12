@@ -15,6 +15,13 @@
       "when": 1797056628166,
       "tag": "0001_sloppy_ma_gnuci",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797056861653,
+      "tag": "0002_faithful_gargoyle",
+      "breakpoints": true
     }
   ]
 }

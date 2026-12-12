@@ -54,13 +54,26 @@ const seeds: Seed[] = [
   },
 ];
 
+// Clearly-sample people with numbers from the 555-01xx range reserved for fiction.
+const SAMPLE_PEOPLE = ["Avery", "Blake", "Casey", "Devon", "Emery", "Finley", "Harper", "Jules", "Kendall", "Morgan", "Reese"];
+let n = 0;
+
 for (const s of seeds) {
   const [acct] = await db
     .insert(accounts)
     .values({ name: s.name, type: s.type, stage: s.stage, source: s.source, city: s.city, fleetSize: s.fleetSize, score: s.score, nextStep: s.nextStep, category: s.category, outreachMedium: s.medium, isSample: true })
     .returning();
 
-  await db.insert(contacts).values({ accountId: acct.id, name: "[Sample contact]", role: s.type === "dealer" ? "Dealer principal" : "Fleet manager", preferredChannel: "sms" });
+  const person = SAMPLE_PEOPLE[n % SAMPLE_PEOPLE.length];
+  await db.insert(contacts).values({
+    accountId: acct.id,
+    name: `${person} Sample`,
+    role: s.type === "dealer" ? "Dealer principal" : s.category === "warehouses" ? "Facilities manager" : "Fleet manager",
+    phone: `+1415555${String(100 + n).padStart(4, "0")}`,
+    email: `${person.toLowerCase()}@example.com`,
+    preferredChannel: "phone",
+  });
+  n++;
   await db.insert(activities).values({ accountId: acct.id, kind: "system", summary: `Lead created from ${s.source.replace("_", " ")}`, integration: s.source, occurredAt: hoursAgo(24 * 30) });
 
   for (const m of s.machines ?? []) {

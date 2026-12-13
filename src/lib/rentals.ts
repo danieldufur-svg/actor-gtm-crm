@@ -1,5 +1,5 @@
 /**
- * Rental customers pipeline: contractors renting Actor-equipped machines (Actor Fleet).
+ * Machine rental pipeline pipeline: contractors renting Actor-equipped machines (Actor Fleet).
  * It has its own stages, separate from the demo-client funnel (sourced → live).
  */
 export const RENTAL_STAGES = [
@@ -14,8 +14,8 @@ export type RentalStage = (typeof RENTAL_STAGES)[number]["id"];
 export const RENTAL_STAGE_IDS: RentalStage[] = RENTAL_STAGES.map((s) => s.id);
 
 export const PIPELINES = [
-  { id: "demo", label: "Demo clients", href: "/" },
-  { id: "rental", label: "Rental customers", href: "/rentals" },
+  { id: "demo", label: "Demos pipeline", href: "/" },
+  { id: "rental", label: "Machine rental pipeline", href: "/rentals" },
 ] as const;
 export type PipelineId = (typeof PIPELINES)[number]["id"];
 

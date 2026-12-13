@@ -11,7 +11,7 @@ export default function RentalsPage() {
     <>
       <header className="flex flex-wrap gap-4 items-center justify-between">
         <div className="flex flex-col gap-1">
-          <h1 className="font-display text-3xl font-semibold">Rental customers</h1>
+          <h1 className="font-display text-3xl font-semibold">Machine rental pipeline</h1>
           <span className="text-sm text-muted">Actor Fleet · contractors renting Actor-equipped machines · inquiry → on rent</span>
         </div>
         <NewLeadButton pipeline="rental" />
@@ -49,8 +49,8 @@ async function RentalData() {
       </section>
       {p.cards.length === 0 ? (
         <p className="text-sm text-muted">
-          No rental customers yet. Add one with <b>+ New rental customer</b>, or open any company and set its pipeline to Rental customers.{" "}
-          <Link href="/" className="text-link underline">Back to Demo clients</Link>
+          No rental customers yet. Add one with <b>+ New rental customer</b>, or open any company and set its pipeline to Machine rental pipeline.{" "}
+          <Link href="/" className="text-link underline">Back to the Demos pipeline</Link>
         </p>
       ) : (
         <PipelineBoard cards={p.cards} kind="rental" />

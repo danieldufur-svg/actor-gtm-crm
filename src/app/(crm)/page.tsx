@@ -34,7 +34,7 @@ export default function PipelinePage({ searchParams }: { searchParams: SearchPar
     <>
       <header className="flex flex-wrap gap-4 items-center justify-between">
         <div className="flex flex-col gap-1">
-          <h1 className="font-display text-3xl font-semibold">Demo clients</h1>
+          <h1 className="font-display text-3xl font-semibold">Demos pipeline</h1>
           <span className="text-sm text-muted">Bay Area · lead → live · Actor hardware on their machines</span>
         </div>
         <NewLeadButton />

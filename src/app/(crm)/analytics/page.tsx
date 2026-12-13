@@ -78,7 +78,7 @@ async function AnalyticsData() {
       </section>
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(420px,1fr))] max-sm:grid-cols-1 gap-4">
-        <Card title="Funnel: lead → live" sub={`Demo clients · ${a.leads} companies · each bar counts everyone who reached that stage`}>
+        <Card title="Funnel: lead → live" sub={`Demos pipeline · ${a.leads} companies · each bar counts everyone who reached that stage`}>
           <ul className="flex flex-col gap-2.5">
             {STAGE_ORDER.map((s, i) => {
               const n = f[s], prev = i ? f[STAGE_ORDER[i - 1]] : null;
@@ -153,7 +153,7 @@ async function AnalyticsData() {
         <Card title="Operator data collected" sub="Hours of operator data per week from live machines" mock>
           <BarChart data={a.mock.dataHours} unit="hours" color="#1F7A4D" />
         </Card>
-        <Card title="Rental customers" sub={`Actor Fleet · ${a.rentals.total} customers · ${a.rentals.machinesOut} machine${a.rentals.machinesOut === 1 ? "" : "s"} out on rent`}>
+        <Card title="Machine rental pipeline" sub={`Actor Fleet · ${a.rentals.total} customers · ${a.rentals.machinesOut} machine${a.rentals.machinesOut === 1 ? "" : "s"} out on rent`}>
           <ul className="flex flex-col gap-2.5">
             {RENTAL_STAGES.map((s) => {
               const n = a.rentals.counts[s.id] ?? 0;

@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const NAV = [
-  { href: "/", label: "Demo clients" },
-  { href: "/rentals", label: "Rental customers" },
+  { href: "/", label: "Demos pipeline" },
+  { href: "/rentals", label: "Machine rental pipeline" },
   { href: "/analytics", label: "Analytics" },
   { href: "/contacts", label: "Contacts" },
   { href: "/accounts", label: "Companies" },

@@ -53,7 +53,7 @@ export default function JobsPage({ searchParams }: { searchParams: SearchParams 
           </h2>
           <span className="text-xs text-muted">
             Pulls Bay Area excavator, loader and heavy-equipment operator postings from a licensed jobs API (no scraping). Each new
-            company lands on Demo clients as a Sourced lead. Forklift jobs and postings outside the Bay Area are skipped.
+            company lands on the Demos pipeline as a Sourced lead. Forklift jobs and postings outside the Bay Area are skipped.
           </span>
         </div>
         <form action={syncJobsFeedNow}>

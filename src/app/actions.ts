@@ -377,7 +377,7 @@ export async function setCompanyProfile(accountId: string, field: "type" | "size
   refresh();
 }
 
-/** Rental customers board: drag or "Move to" between Inquiry, Quote sent, Booked, On rent and Returned. */
+/** Machine rental pipeline board: drag or "Move to" between Inquiry, Quote sent, Booked, On rent and Returned. */
 export async function moveRentalStage(accountId: string, to: string): Promise<MoveResult> {
   const { isRentalStage, rentalStageLabel } = await import("@/lib/rentals");
   if (!uuid.safeParse(accountId).success || !isRentalStage(to)) return { ok: false, message: "That move isn't valid." };
@@ -394,7 +394,7 @@ export async function moveRentalStage(accountId: string, to: string): Promise<Mo
   return { ok: true, message: `${account.name} → ${rentalStageLabel(to)}` };
 }
 
-/** Which pipeline a company sits in: Demo clients or Rental customers. */
+/** Which pipeline a company sits in: Demos pipeline or Machine rental pipeline. */
 export async function setPipeline(accountId: string, pipeline: string): Promise<void> {
   const { isPipeline, pipelineLabel } = await import("@/lib/rentals");
   if (!uuid.safeParse(accountId).success || !isPipeline(pipeline)) return;

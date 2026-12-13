@@ -15,7 +15,8 @@
     "sync:permits": "tsx scripts/sync-permits.mts",
     "import:cslb": "tsx scripts/import-cslb.mts",
     "import:vcf": "tsx scripts/import-vcf.mts",
-    "import:jobs": "tsx scripts/import-jobs.mts"
+    "import:jobs": "tsx scripts/import-jobs.mts",
+    "vercel-build": "npm run db:migrate && tsx scripts/seed-if-empty.mts && next build"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",

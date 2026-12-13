@@ -12,7 +12,8 @@ export async function createDb(): Promise<Db> {
   if (url) {
     const { drizzle } = await import("drizzle-orm/postgres-js");
     const postgres = (await import("postgres")).default;
-    return drizzle(postgres(url, { prepare: false }), { schema }) as unknown as Db;
+    // prepare:false works with Supabase's poolers; a small pool suits serverless functions.
+    return drizzle(postgres(url, { prepare: false, max: 5 }), { schema }) as unknown as Db;
   }
   const { drizzle } = await import("drizzle-orm/pglite");
   const { PGlite } = await import("@electric-sql/pglite");

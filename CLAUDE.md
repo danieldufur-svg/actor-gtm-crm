@@ -46,7 +46,7 @@ Pipeline stages, in order: `sourced → contacted → site_visit → closed → 
 - `npm run db:generate` — create a migration after editing `src/db/schema.ts`
 - `npm run db:migrate` — apply migrations
 - `npm run db:seed` — load sample data (clearly labelled sample)
-- `npm run import:leads -- path/to/leads.csv` — import the real lead list
+- `npm run import:leads -- path/to/leads.csv` — import the real lead list (hosted app: the **Import leads** page, .csv or .xlsx; template at `public/lead-template.csv`)
 - `npm run sync:permits` — permit signals (`PERMITS_MODE=mock` replays recorded real data offline)
 - `npm run import:cslb -- list.xlsx [--as-leads]` — CSLB list by classification + county
 - `npm run import:vcf -- contacts.vcf [--dry-run]` — business contacts from a phone export

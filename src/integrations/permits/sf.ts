@@ -25,13 +25,24 @@ export type SfPermitRow = {
 
 export type SfContactRow = { permit_number: string; role?: string; firm_name?: string; license1?: string };
 
+/**
+ * SF records owner-builder permits with placeholder "contractors", seen in the 2026 data as
+ * "Owner Builder" / OWN, "Owner" / OWNER and "Homeowner's Permit" / 000001. Real CSLB
+ * licenses are 5 to 8 digits.
+ */
+export function isOwnerBuilderContact(firm?: string | null, license?: string | null): boolean {
+  if (/\bowner\b|owner's|homeowner/i.test(firm ?? "")) return true;
+  const lic = (license ?? "").trim();
+  return !/^\d{5,8}$/.test(lic) || Number(lic) < 1000;
+}
+
 export function normalizeSf(permits: SfPermitRow[], contacts: SfContactRow[]): NormalizedPermit[] {
   const contractorByPermit = new Map<string, SfContactRow>();
   for (const c of contacts) if (c.role === "contractor") contractorByPermit.set(c.permit_number, c);
 
   return permits.map((p) => {
     const c = contractorByPermit.get(p.permit_number);
-    const ownerBuilder = (c?.license1 ?? "").toUpperCase() === "OWNER" || (c?.firm_name ?? "").toLowerCase() === "owner";
+    const ownerBuilder = !c || isOwnerBuilderContact(c.firm_name, c.license1);
     const est = num(p.estimated_cost);
     const rev = num(p.revised_cost);
     const coords = p.location?.coordinates;

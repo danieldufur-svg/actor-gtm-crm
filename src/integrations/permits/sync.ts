@@ -1,10 +1,11 @@
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { accounts, activities, licenses, permits, syncRuns } from "@/db/schema";
+import { accounts, activities, contacts, licenses, permits, syncRuns } from "@/db/schema";
 import { displayName, nameKey } from "@/lib/business-name";
 import { accountScore, LEAD_THRESHOLD, scorePermit, WATCH_THRESHOLD } from "@/lib/permit-score";
 import { permitAdapters, permitsMode, type PermitsMode } from "./index";
 import type { NormalizedPermit, PermitAdapter } from "./types";
+import { isOwnerBuilderContact } from "./sf";
 
 export type PermitSyncStats = {
   fetched: number;
@@ -160,6 +161,8 @@ export async function syncPermits(
     }));
   for (let i = 0; i < newSignals.length; i += 200) await db.insert(activities).values(newSignals.slice(i, i + 200));
 
+  await removeOwnerPlaceholderAccounts(db);
+
   // Enrich from CSLB where we have the license on file.
   await enrichAccountsFromLicenses(db);
 
@@ -180,4 +183,19 @@ export async function enrichAccountsFromLicenses(db: Db) {
     from ${licenses} l
     where a.license_number = l.license_number
   `);
+}
+
+/**
+ * Earlier syncs could turn SF's "Owner Builder" placeholder into a company. Remove such
+ * accounts, but only untouched ones: created from permits, still Sourced, no people added.
+ */
+export async function removeOwnerPlaceholderAccounts(db: Db) {
+  const candidates = await db
+    .select({ id: accounts.id, name: accounts.name })
+    .from(accounts)
+    .where(and(eq(accounts.source, "permit"), eq(accounts.stage, "sourced")));
+  for (const a of candidates.filter((c) => isOwnerBuilderContact(c.name, "1234567"))) {
+    const people = await db.select({ id: contacts.id }).from(contacts).where(eq(contacts.accountId, a.id)).limit(1);
+    if (people.length === 0) await db.delete(accounts).where(eq(accounts.id, a.id));
+  }
 }

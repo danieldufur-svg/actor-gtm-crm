@@ -127,3 +127,44 @@ export async function addJobPostingAction(formData: FormData): Promise<void> {
   if (res.status === "skipped") throw new Error(res.reason);
   refresh();
 }
+
+export type ImportResult =
+  | { status: "idle" }
+  | { status: "error"; message: string }
+  | { status: "done"; created: number; matched: number; contactsAdded: number; skipped: { line: number; reason: string }[]; unmapped: string[]; names: string[] };
+
+/** Upload a lead spreadsheet (.csv or .xlsx) from the Import page. */
+export async function importLeadsAction(_prev: ImportResult, formData: FormData): Promise<ImportResult> {
+  const file = formData.get("file");
+  if (!(file instanceof File) || file.size === 0) return { status: "error", message: "Choose a .csv or .xlsx file first." };
+  if (file.size > 900_000) return { status: "error", message: "That file is over 900 KB. Split it into smaller files." };
+  let csv: string;
+  try {
+    csv = /\.xlsx$/i.test(file.name) ? await xlsxToCsv(await file.arrayBuffer()) : await file.text();
+  } catch {
+    return { status: "error", message: "Couldn't read that file. Save it as .csv or .xlsx and try again." };
+  }
+  const { parseLeadsCsv } = await import("@/lib/leads-csv");
+  const { rows, skipped, unmapped } = parseLeadsCsv(csv);
+  if (rows.length === 0) return { status: "error", message: "No rows with a company name found. Is there a \"Company\" column?" };
+  if (rows.length > 3000) return { status: "error", message: "Up to 3,000 rows at a time, please." };
+  const { importLeads } = await import("@/integrations/leads/import");
+  const stats = await importLeads(await getDb(), rows, file.name);
+  refresh();
+  return { status: "done", ...stats, skipped, unmapped };
+}
+
+async function xlsxToCsv(buf: ArrayBuffer): Promise<string> {
+  const ExcelJS = (await import("exceljs")).default;
+  const Papa = (await import("papaparse")).default;
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(buf);
+  const ws = wb.worksheets[0];
+  const out: string[][] = [];
+  ws.eachRow({ includeEmpty: false }, (row) => {
+    const cells: string[] = [];
+    for (let i = 1; i <= ws.columnCount; i++) cells.push(row.getCell(i).text ?? "");
+    out.push(cells);
+  });
+  return Papa.unparse(out);
+}

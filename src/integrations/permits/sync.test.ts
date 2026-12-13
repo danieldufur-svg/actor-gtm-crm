@@ -99,3 +99,14 @@ it("handles a large live-sized feed with duplicate rows in batches", async () =>
   expect(new Set(bulk.map((p) => p.accountId)).size).toBe(5);
   expect(bulk.every((p) => p.accountId)).toBe(true);
 });
+
+it("removes an untouched 'Owner Builder' placeholder account but never one you've worked", async () => {
+  const { removeOwnerPlaceholderAccounts } = await import("./sync");
+  const [ob] = await db.insert(schema.accounts).values({ name: "Owner Builder", source: "permit", stage: "sourced" }).returning();
+  const [worked] = await db.insert(schema.accounts).values({ name: "Owner", source: "permit", stage: "sourced" }).returning();
+  await db.insert(schema.contacts).values({ accountId: worked.id, name: "Example Person" });
+  await removeOwnerPlaceholderAccounts(db);
+  const ids = (await db.select().from(schema.accounts)).map((a) => a.id);
+  expect(ids).not.toContain(ob.id);
+  expect(ids).toContain(worked.id);
+});

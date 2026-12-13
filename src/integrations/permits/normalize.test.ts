@@ -46,3 +46,12 @@ it("San José: keeps the company, drops agent and homeowner names", () => {
   expect(out.find((p) => p.permitNumber === "2026-126025-RS")).toMatchObject({ contractorName: null, ownerBuilder: true });
   expect(toIsoDate("1/5/2026 12:00:00 AM")).toBe("2026-01-05");
 });
+
+it("SF: recognises every owner-builder placeholder seen in the 2026 data", async () => {
+  const { isOwnerBuilderContact } = await import("./sf");
+  expect(isOwnerBuilderContact("Owner Builder", "OWN")).toBe(true);
+  expect(isOwnerBuilderContact("Owner", "OWNER")).toBe(true);
+  expect(isOwnerBuilderContact("Homeowner's Permit", "000001")).toBe(true);
+  expect(isOwnerBuilderContact("Mueller Nicholls Inc", "588872")).toBe(false);
+  expect(isOwnerBuilderContact("Brady Construction Inc", "")).toBe(true); // no real license: don't pitch
+});

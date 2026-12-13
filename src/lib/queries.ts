@@ -142,7 +142,7 @@ export async function getIntegrationStatus(): Promise<IntegrationStatus[]> {
     d ? d.toLocaleString("en-US", { timeZone: "America/Los_Angeles", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "never";
 
   return [
-    { name: "CSV lead import", status: "live", detail: "script" },
+    { name: "Spreadsheet import", status: "live", detail: "Import leads page" },
     {
       name: "City permits",
       status: !permitsRun ? "planned" : !permitsRun.ok ? "error" : permitsRun.mode === "mock" ? "mock" : "live",

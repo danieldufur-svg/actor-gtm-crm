@@ -27,7 +27,7 @@ Set `DATABASE_URL` (Supabase Postgres) to use a hosted database instead.
 | Piece | Status |
 |---|---|
 | Pipeline board, funnel KPIs, derived Live/quiet logic | done |
-| CSV lead import (flexible headers, re-run safe) | done |
+| Lead import: Import leads page (.csv or .xlsx upload, downloadable template) and CLI; flexible headers, re-run safe | done |
 | City permits: SF DBI (permits + contractor licenses) and San José (new construction) | done, daily cron |
 | Permit scoring for excavator work (tested against real permits) | done |
 | CSLB license lists: enrich accounts, optional heavy-class leads | done (file import) |

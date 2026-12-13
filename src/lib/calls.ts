@@ -24,7 +24,7 @@ export const CALL_OUTCOMES = [
 ] as const;
 
 /** Outcomes that mean you actually heard back from the person. */
-const TALKED = new Set(["connected", "meeting_booked", "callback", "not_interested", "replied"]);
+export const TALKED = new Set(["connected", "meeting_booked", "callback", "not_interested", "replied"]);
 
 export type CallOutcome = (typeof CALL_OUTCOMES)[number]["id"];
 export type CallTone = (typeof CALL_OUTCOMES)[number]["tone"];

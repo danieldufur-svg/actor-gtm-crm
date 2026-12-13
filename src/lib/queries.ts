@@ -468,3 +468,49 @@ export async function lastContactedByAccount(db: Awaited<ReturnType<typeof getDb
     .orderBy(schema.activities.accountId, desc(schema.activities.occurredAt));
   return new Map(rows.map((r) => [r.accountId, { at: r.at, kind: r.kind as string, contactName: r.contactName }]));
 }
+
+/** Everything the Analytics page shows. Current numbers are real; trends fall back to labelled mock history. */
+export async function getAnalytics(now = new Date()) {
+  const { anchorTo, channelFunnel, connectRate, mockHistory, weeklyCounts, MIN_REAL_TOUCHES } = await import("./analytics");
+  const { TALKED } = await import("./calls");
+  const db = await getDb();
+  const since = new Date(now.getTime() - 8 * 7 * 24 * 60 * 60 * 1000);
+  const [demo, rental, touches] = await Promise.all([
+    getPipeline(now, {}, "demo"),
+    getPipeline(now, {}, "rental"),
+    db
+      .select({ at: schema.activities.occurredAt, outcome: schema.activities.outcome })
+      .from(schema.activities)
+      .where(and(inArray(schema.activities.kind, OUTREACH_KIND_IDS), sql`${schema.activities.occurredAt} >= ${since}`)),
+  ]);
+  const base = mockHistory(now);
+  // Mock trends end on today's real numbers, so the charts never contradict the tiles above them.
+  const mock = { ...base, liveMachines: anchorTo(base.liveMachines, demo.kpis.liveMachines), dataHours: anchorTo(base.dataHours, demo.kpis.dataHours7d) };
+  const realOutreach = touches.length >= MIN_REAL_TOUCHES;
+  const c = demo.cards;
+  const machinesAt = (stages: string[]) => c.filter((x) => stages.includes(x.stage)).reduce((n, x) => n + x.machines, 0);
+  const r = rental.cards;
+  return {
+    funnel: demo.funnel,
+    leads: c.length,
+    channels: channelFunnel(c),
+    machinesInPlay: machinesAt(["site_visit", "closed"]),
+    machinesInstalled: machinesAt(["installed", "live"]),
+    liveMachines: demo.kpis.liveMachines,
+    quietMachines: demo.kpis.quietMachines,
+    dataHours7d: demo.kpis.dataHours7d,
+    hot: c.filter((x) => x.temperature === "hot").length,
+    qualified: c.filter((x) => x.qualified).length,
+    quietDeals: c.filter((x) => x.quietDays).length,
+    outreach: realOutreach ? weeklyCounts(touches.map((t) => new Date(t.at)), now, 8) : mock.outreach.slice(-8),
+    outreachIsMock: !realOutreach,
+    connectRate: realOutreach ? connectRate(touches.map((t) => t.outcome), TALKED) : mock.connectRate,
+    mock,
+    rentals: {
+      total: r.length,
+      counts: rental.rentalCounts,
+      machinesOut: r.filter((x) => x.stage === "on_rent").reduce((n, x) => n + x.machines, 0),
+      booked: r.filter((x) => ["booked", "on_rent", "returned"].includes(x.stage)).length,
+    },
+  };
+}

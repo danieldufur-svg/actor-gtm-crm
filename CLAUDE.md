@@ -49,6 +49,9 @@ heavy equipment (excavators, wheel loaders). The CRM tracks every deployment
 - A company past the first stage never reads "Not contacted yet" (`contactedLine` in `src/lib/calls.ts`).
   Sample rows get made-up outreach dates on deploy (`src/integrations/samples`); real leads never do.
 
+- **Analytics** (`/analytics`, logic in `src/lib/analytics.ts`): current counts are real; trend charts with no
+  history yet show **mock** history (labelled "Mock"), rescaled to end on today's real number.
+
 Pipeline stages (Demo clients), in order: `sourced → contacted → site_visit → closed → installed → live`.
 - `live` is **derived**, never set by hand: an account is live when at least one
   deployment has a heartbeat in the last 48 h (`src/lib/pipeline.ts`).

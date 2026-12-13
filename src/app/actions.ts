@@ -1,6 +1,6 @@
 "use server";
 
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, inArray } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { getDb, schema } from "@/db";
 import { syncPermits } from "@/integrations/permits/sync";
@@ -167,4 +167,134 @@ async function xlsxToCsv(buf: ArrayBuffer): Promise<string> {
     out.push(cells);
   });
   return Papa.unparse(out);
+}
+
+export type MoveResult = { ok: true; message: string } | { ok: false; message: string };
+
+/** Drag-and-drop or "Move to" on the pipeline board. Installed and Live stay automatic. */
+export async function moveStage(accountId: string, to: string): Promise<MoveResult> {
+  const { canMoveTo, STAGE_LABEL, STAGE_ORDER } = await import("@/lib/pipeline");
+  if (!z.string().uuid().safeParse(accountId).success || !STAGE_ORDER.includes(to as Stage)) {
+    return { ok: false, message: "That move isn't valid." };
+  }
+  const db = await getDb();
+  const [account] = await db.select().from(schema.accounts).where(eq(schema.accounts.id, accountId)).limit(1);
+  if (!account) return { ok: false, message: "Company not found." };
+  const machineIds = (await db.select({ id: schema.machines.id }).from(schema.machines).where(eq(schema.machines.accountId, accountId))).map((m) => m.id);
+  const deployed = machineIds.length
+    ? (await db.select({ id: schema.deployments.id }).from(schema.deployments).where(inArray(schema.deployments.machineId, machineIds)).limit(1)).length > 0
+    : false;
+  const check = canMoveTo(account.stage, to as Stage, deployed);
+  if (!check.ok) return { ok: false, message: check.reason };
+
+  await db.update(schema.accounts).set({ stage: to as Stage, updatedAt: new Date() }).where(eq(schema.accounts.id, accountId));
+  await db.insert(schema.activities).values({
+    accountId,
+    kind: "system", // bookkeeping: doesn't reset the "quiet" clock, only real outreach does
+    integration: "pipeline",
+    summary: `Stage moved: ${STAGE_LABEL[account.stage]} → ${STAGE_LABEL[to as Stage]}`,
+  });
+  refresh();
+  return { ok: true, message: `${account.name} → ${STAGE_LABEL[to as Stage]}` };
+}
+
+const uuid = z.string().uuid();
+
+/** Hot / Warm / Cold on a lead (null clears it). */
+export async function setTemperature(accountId: string, temperature: string | null): Promise<void> {
+  const { isTemperature } = await import("@/lib/outreach");
+  if (!uuid.safeParse(accountId).success || (temperature !== null && !isTemperature(temperature))) return;
+  const db = await getDb();
+  await db.update(schema.accounts).set({ temperature, updatedAt: new Date() }).where(eq(schema.accounts.id, accountId));
+  refresh();
+}
+
+/** The qualified checkbox next to a lead's name. */
+export async function setQualified(accountId: string, qualified: boolean): Promise<void> {
+  if (!uuid.safeParse(accountId).success || typeof qualified !== "boolean") return;
+  const db = await getDb();
+  const [a] = await db
+    .update(schema.accounts)
+    .set({ qualified, updatedAt: new Date() })
+    .where(eq(schema.accounts.id, accountId))
+    .returning({ id: schema.accounts.id });
+  if (a) {
+    await db.insert(schema.activities).values({ accountId, kind: "system", integration: "pipeline", summary: qualified ? "Marked qualified" : "Marked not qualified" });
+  }
+  refresh();
+}
+
+/** A comment on a company: your own notes, shown on its page and (latest) on its card. */
+export async function addComment(formData: FormData): Promise<void> {
+  const accountId = String(formData.get("accountId") ?? "");
+  const text = String(formData.get("comment") ?? "").trim().slice(0, 4000);
+  if (!uuid.safeParse(accountId).success || !text) return;
+  const db = await getDb();
+  await db.insert(schema.activities).values({ accountId, kind: "note", integration: "comment", summary: text });
+  refresh();
+}
+
+export type NewLeadResult = { status: "idle" } | { status: "error"; message: string } | { status: "done"; accountId: string; message: string };
+
+const leadForm = z.object({
+  company: z.string().trim().min(1, "Company is required").max(200),
+  contact: z.string().trim().max(200).optional().default(""),
+  role: z.string().trim().max(200).optional().default(""),
+  phone: z.string().trim().max(40).optional().default(""),
+  email: z.string().trim().max(200).optional().default(""),
+  city: z.string().trim().max(100).optional().default(""),
+  temperature: z.string().optional().default(""),
+  qualified: z.string().optional(),
+  category: z.string().optional().default(""),
+  medium: z.string().optional().default(""),
+  comment: z.string().trim().max(4000).optional().default(""),
+});
+
+/** "+ New lead": a company and the person to reach there, in one step. */
+export async function createLead(_prev: NewLeadResult, formData: FormData): Promise<NewLeadResult> {
+  const parsed = leadForm.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { status: "error", message: parsed.error.issues[0]?.message ?? "Check the form" };
+  const f = parsed.data;
+  const { isTemperature, PROSPECT_CATEGORIES, CONTACT_MEDIUMS } = await import("@/lib/outreach");
+  const temperature = isTemperature(f.temperature) ? f.temperature : null;
+  const category = PROSPECT_CATEGORIES.some((c) => c.id === f.category) ? f.category : null;
+  const medium = CONTACT_MEDIUMS.some((m) => m.id === f.medium) ? f.medium : null;
+  const qualified = f.qualified === "on";
+
+  const db = await getDb();
+  const all = await db.select({ id: schema.accounts.id, name: schema.accounts.name }).from(schema.accounts);
+  let account = all.find((a) => nameKey(a.name) === nameKey(f.company));
+  let created = false;
+  if (account) {
+    // Existing company: keep its stage; update what you just told us.
+    await db
+      .update(schema.accounts)
+      .set({ ...(temperature ? { temperature } : {}), ...(qualified ? { qualified } : {}), ...(category ? { category } : {}), ...(medium ? { outreachMedium: medium } : {}), updatedAt: new Date() })
+      .where(eq(schema.accounts.id, account.id));
+  } else {
+    const [a] = await db
+      .insert(schema.accounts)
+      .values({ name: f.company, stage: "sourced", source: "manual_import", city: f.city || null, temperature, qualified, category, outreachMedium: medium })
+      .returning({ id: schema.accounts.id, name: schema.accounts.name });
+    account = a;
+    created = true;
+    await db.insert(schema.activities).values({ accountId: a.id, kind: "system", integration: "manual", summary: "Lead added by hand" });
+  }
+  if (f.contact || f.phone || f.email) {
+    await db.insert(schema.contacts).values({
+      accountId: account.id,
+      name: f.contact || "[Unknown contact]",
+      role: f.role || null,
+      phone: f.phone ? normalizePhone(f.phone) ?? f.phone : null,
+      email: f.email ? f.email.toLowerCase() : null,
+      preferredChannel: f.phone ? "phone" : f.email ? "email" : null,
+    });
+  }
+  if (f.comment) await db.insert(schema.activities).values({ accountId: account.id, kind: "note", integration: "comment", summary: f.comment });
+  refresh();
+  return {
+    status: "done",
+    accountId: account.id,
+    message: created ? `${f.company} added to Sourced${f.contact ? ` with ${f.contact}` : ""}` : `${account.name} was already here: ${f.contact ? `added ${f.contact} and ` : ""}updated it`,
+  };
 }

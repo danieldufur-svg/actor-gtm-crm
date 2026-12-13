@@ -21,6 +21,10 @@ type Seed = {
   fleetSize?: number;
   score?: number;
   nextStep?: string;
+  lastTouchDaysAgo?: number; // so the sample board shows deals that have gone quiet
+  temperature?: "hot" | "warm" | "cold";
+  qualified?: boolean;
+  comment?: string;
   category?: "warehouses";
   medium?: "cold_email" | "cold_call" | "gift_basket";
   machines?: { make: string; model: string; kind: string; unit?: string; hb?: number | null; hours?: number }[];
@@ -28,13 +32,13 @@ type Seed = {
 
 const seeds: Seed[] = [
   { name: "Sample Bayside Distribution Warehouse", type: "fleet_owner", stage: "sourced", source: "places", city: "Hayward", fleetSize: 4, category: "warehouses", medium: "cold_email", nextStep: "Cold email to facilities manager" },
-  { name: "Sample Peninsula Cold Storage", type: "fleet_owner", stage: "contacted", source: "walk_up", city: "South San Francisco", fleetSize: 3, category: "warehouses", medium: "gift_basket", nextStep: "Gift basket delivered, call Thu" },
-  { name: "Sample East Bay Logistics Yard", type: "fleet_owner", stage: "site_visit", source: "referral", city: "Oakland", fleetSize: 6, category: "warehouses", medium: "cold_call", nextStep: "Yard walk Mon 8:00" },
-    { name: "Peninsula Equipment Sales", type: "dealer", stage: "sourced", source: "places", city: "Redwood City", score: 74, nextStep: "Intro to dealer principal" },
-  { name: "Bayview Site Prep", type: "fleet_owner", stage: "contacted", source: "referral", city: "Concord", fleetSize: 9, medium: "cold_call", nextStep: "Book yard visit" },
-  { name: "Coastal Trench Co.", type: "fleet_renter", stage: "contacted", source: "fleet_rental", city: "Hayward", medium: "cold_email", nextStep: "Follow-up email day 3" },
-  { name: "Delta Valley Grading", type: "contractor", stage: "site_visit", source: "walk_up", city: "Livermore", fleetSize: 6, nextStep: "Yard visit Tue 7:00" },
-  { name: "Mission Hill Excavating", type: "contractor", stage: "closed", source: "referral", city: "San Francisco", nextStep: "Install Thu, 3 units" },
+  { name: "Sample Peninsula Cold Storage", temperature: "hot", qualified: true, comment: "Ops director wants to see a demo on their reach trucks first.",  type: "fleet_owner", stage: "contacted", source: "walk_up", city: "South San Francisco", fleetSize: 3, category: "warehouses", medium: "gift_basket", nextStep: "Gift basket delivered, call Thu" },
+  { name: "Sample East Bay Logistics Yard", temperature: "hot", qualified: true,  type: "fleet_owner", stage: "site_visit", source: "referral", city: "Oakland", fleetSize: 6, category: "warehouses", medium: "cold_call", nextStep: "Yard walk Mon 8:00" },
+    { name: "Peninsula Equipment Sales", temperature: "warm",  lastTouchDaysAgo: 31, type: "dealer", stage: "sourced", source: "places", city: "Redwood City", score: 74, nextStep: "Intro to dealer principal" },
+  { name: "Bayview Site Prep", temperature: "warm", qualified: true, comment: "9 machines, mostly compact excavators. Owner answers texts, not email.",  lastTouchDaysAgo: 6, type: "fleet_owner", stage: "contacted", source: "referral", city: "Concord", fleetSize: 9, medium: "cold_call", nextStep: "Book yard visit" },
+  { name: "Coastal Trench Co.", temperature: "cold",  lastTouchDaysAgo: 23, type: "fleet_renter", stage: "contacted", source: "fleet_rental", city: "Hayward", medium: "cold_email", nextStep: "Follow-up email day 3" },
+  { name: "Delta Valley Grading", temperature: "warm", qualified: true,  lastTouchDaysAgo: 18, type: "contractor", stage: "site_visit", source: "walk_up", city: "Livermore", fleetSize: 6, nextStep: "Yard visit Tue 7:00" },
+  { name: "Mission Hill Excavating", temperature: "hot", qualified: true,  type: "contractor", stage: "closed", source: "referral", city: "San Francisco", nextStep: "Install Thu, 3 units" },
   {
     name: "Redwood Civil", type: "contractor", stage: "installed", source: "cslb", city: "San Mateo", nextStep: "Confirm first heartbeat",
     machines: [{ make: "Bobcat", model: "E35", kind: "excavator", unit: "AU-0131", hb: null }],
@@ -61,7 +65,7 @@ let n = 0;
 for (const s of seeds) {
   const [acct] = await db
     .insert(accounts)
-    .values({ name: s.name, type: s.type, stage: s.stage, source: s.source, city: s.city, fleetSize: s.fleetSize, score: s.score, nextStep: s.nextStep, category: s.category, outreachMedium: s.medium, isSample: true })
+    .values({ name: s.name, type: s.type, stage: s.stage, source: s.source, city: s.city, fleetSize: s.fleetSize, score: s.score, nextStep: s.nextStep, category: s.category, outreachMedium: s.medium, temperature: s.temperature, qualified: s.qualified ?? false, isSample: true })
     .returning();
 
   const person = SAMPLE_PEOPLE[n % SAMPLE_PEOPLE.length];
@@ -75,6 +79,10 @@ for (const s of seeds) {
   });
   n++;
   await db.insert(activities).values({ accountId: acct.id, kind: "system", summary: `Lead created from ${s.source.replace("_", " ")}`, integration: s.source, occurredAt: hoursAgo(24 * 30) });
+  if (s.comment) await db.insert(activities).values({ accountId: acct.id, kind: "note", integration: "comment", summary: `Sample: ${s.comment}`, occurredAt: hoursAgo(24 * (s.lastTouchDaysAgo ?? 2)) });
+  if (s.lastTouchDaysAgo) {
+    await db.insert(activities).values({ accountId: acct.id, kind: "call", outcome: "connected", summary: "Sample: last call", occurredAt: hoursAgo(24 * s.lastTouchDaysAgo) });
+  }
 
   for (const m of s.machines ?? []) {
     const [machine] = await db.insert(machines).values({ accountId: acct.id, make: m.make, model: m.model, kind: m.kind }).returning();

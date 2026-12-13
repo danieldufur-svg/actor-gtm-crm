@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { addContact } from "@/app/actions";
+import { addComment, addContact } from "@/app/actions";
+import { QualifiedCheckbox, TemperaturePicker } from "@/components/lead-controls";
 import { ContactItem, Field, TONE } from "@/components/contact-item";
 import { SubmitButton } from "@/components/submit-button";
 import { getAccountDetail } from "@/lib/queries";
@@ -70,6 +71,10 @@ async function AccountData({ params }: { params: Params }) {
           </div>
           {a.nextStep && <span className="text-sm">Next: {a.nextStep}</span>}
         </div>
+        <div className="flex flex-col gap-3 items-start">
+          <QualifiedCheckbox accountId={a.id} qualified={a.qualified} name={a.name} withLabel />
+          <TemperaturePicker accountId={a.id} value={a.temperature} name={a.name} />
+        </div>
       </header>
 
       <section className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3" aria-label="Who you've reached">
@@ -117,6 +122,30 @@ async function AccountData({ params }: { params: Params }) {
         </section>
 
         <aside className="flex-[1_1_300px] min-w-0 flex flex-col gap-4">
+          <section className="bg-white border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-3" aria-label="Comments">
+            <h2 className="font-display text-[17px] font-semibold">Comments</h2>
+            <form action={addComment} className="flex flex-col gap-2">
+              <input type="hidden" name="accountId" value={a.id} />
+              <label className="sr-only" htmlFor="comment">Add a comment</label>
+              <textarea id="comment" name="comment" required rows={3} placeholder="What you learned, what they need, what's next" className="rounded-md border border-line bg-white px-2.5 py-2 text-[15px]" />
+              <div className="self-end"><SubmitButton label="Add comment" pendingLabel="Saving…" primary /></div>
+            </form>
+            {d.comments.length === 0 ? (
+              <p className="text-sm text-muted">No comments yet.</p>
+            ) : (
+              <ol className="flex flex-col gap-3">
+                {d.comments.map((c) => (
+                  <li key={c.id} className="flex flex-col gap-0.5 text-[13px] border-l-2 border-line pl-3">
+                    <span className="text-xs text-muted font-mono">
+                      {c.at.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles" })}
+                    </span>
+                    <span className="whitespace-pre-line">{c.text}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+
           <section className="bg-white border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-3">
             <h2 className="font-display text-[17px] font-semibold">Activity</h2>
             {d.timeline.length === 0 && <p className="text-sm text-muted">Nothing yet.</p>}

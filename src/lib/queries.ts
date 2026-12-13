@@ -2,7 +2,7 @@ import "server-only";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Stage } from "@/db/schema";
-import { effectiveStage, funnelCounts, isQuiet, isStreaming, STAGE_ORDER } from "./pipeline";
+import { dealQuietDays, effectiveStage, funnelCounts, isQuiet, isStreaming, machinesFor, STAGE_ORDER } from "./pipeline";
 import { OUTREACH_KIND_IDS, summarizeCalls, type CallSummary, type ReachStatus } from "./calls";
 
 const { accounts, machines, deployments, permits, licenses, syncRuns } = schema;
@@ -23,6 +23,12 @@ export type PipelineCard = {
   streaming: number;
   quiet: number;
   dataHours7d: number;
+  machines: number;
+  quietDays: number | null;
+  movable: boolean;
+  temperature: string | null;
+  qualified: boolean;
+  latestComment: string | null;
 };
 
 export type MachineHealth = {
@@ -33,11 +39,11 @@ export type MachineHealth = {
   quiet: boolean;
 };
 
-export type PipelineFilter = { category?: string; medium?: string; source?: string };
+export type PipelineFilter = { category?: string; medium?: string; source?: string; temp?: string; qualified?: "yes" | "no" };
 
 export async function getPipeline(now = new Date(), filter: PipelineFilter = {}) {
   const db = await getDb();
-  const [accts, machs, deps, permitRows] = await Promise.all([
+  const [accts, machs, deps, permitRows, touches, comments] = await Promise.all([
     db.select().from(accounts).orderBy(desc(accounts.score)),
     db.select().from(machines),
     db.select().from(deployments),
@@ -49,7 +55,22 @@ export async function getPipeline(now = new Date(), filter: PipelineFilter = {})
       .where(inArray(permits.tier, ["lead", "watch"]))
       .orderBy(desc(permits.score), desc(permits.issuedOn))
       .limit(12),
+    // Last real touch per account: anything you did, not system bookkeeping like imports or stage moves.
+    db
+      .select({ accountId: schema.activities.accountId, at: sql<Date>`max(${schema.activities.occurredAt})` })
+      .from(schema.activities)
+      .where(sql`${schema.activities.kind} <> 'system'`)
+      .groupBy(schema.activities.accountId),
+    db
+      .selectDistinctOn([schema.activities.accountId], { accountId: schema.activities.accountId, summary: schema.activities.summary })
+      .from(schema.activities)
+      .where(and(eq(schema.activities.kind, "note"), eq(schema.activities.integration, "comment")))
+      .orderBy(schema.activities.accountId, desc(schema.activities.occurredAt)),
   ]);
+  const latestComment = new Map(comments.map((c) => [c.accountId, c.summary]));
+  const lastTouch = new Map(touches.map((t) => [t.accountId, new Date(t.at)]));
+  const machineCount = new Map<string, number>();
+  for (const m of machs) machineCount.set(m.accountId, (machineCount.get(m.accountId) ?? 0) + 1);
 
   const machineById = new Map(machs.map((m) => [m.id, m]));
   const depsByAccount = new Map<string, typeof deps>();
@@ -77,6 +98,12 @@ export async function getPipeline(now = new Date(), filter: PipelineFilter = {})
       streaming: ds.filter((d) => isStreaming(d, now)).length,
       quiet: ds.filter((d) => isQuiet(d, now)).length,
       dataHours7d: ds.reduce((sum, d) => sum + d.dataHours7d, 0),
+      machines: machinesFor(a.fleetSize, machineCount.get(a.id) ?? 0),
+      quietDays: dealQuietDays(effectiveStage(a.stage, ds, now), lastTouch.get(a.id) ?? a.createdAt, now),
+      movable: ds.length === 0,
+      temperature: a.temperature,
+      qualified: a.qualified,
+      latestComment: latestComment.get(a.id) ?? null,
     };
   });
 
@@ -87,7 +114,9 @@ export async function getPipeline(now = new Date(), filter: PipelineFilter = {})
     (c) =>
       (!filter.category || c.category === filter.category) &&
       (!filter.medium || c.outreachMedium === filter.medium) &&
-      (!filter.source || c.source === filter.source),
+      (!filter.source || c.source === filter.source) &&
+      (!filter.temp || c.temperature === filter.temp) &&
+      (!filter.qualified || c.qualified === (filter.qualified === "yes")),
   );
 
   const byStage = Object.fromEntries(
@@ -296,7 +325,7 @@ export async function getAccountDetail(id: string, now = new Date()) {
   const db = await getDb();
   const [account] = await db.select().from(accounts).where(eq(accounts.id, id)).limit(1);
   if (!account) return null;
-  const [{ all }, timeline, permitRows, machs] = await Promise.all([
+  const [{ all }, timeline, permitRows, machs, comments] = await Promise.all([
     loadContactRows(id),
     db
       .select({
@@ -314,6 +343,12 @@ export async function getAccountDetail(id: string, now = new Date()) {
       .limit(25),
     db.select().from(permits).where(eq(permits.accountId, id)).orderBy(desc(permits.score)).limit(10),
     db.select().from(machines).where(eq(machines.accountId, id)),
+    db
+      .select({ id: schema.activities.id, at: schema.activities.occurredAt, text: schema.activities.summary })
+      .from(schema.activities)
+      .where(and(eq(schema.activities.accountId, id), eq(schema.activities.kind, "note")))
+      .orderBy(desc(schema.activities.occurredAt))
+      .limit(50),
   ]);
   const deps = machs.length
     ? await db.select().from(deployments).where(inArray(deployments.machineId, machs.map((m) => m.id)))
@@ -323,7 +358,8 @@ export async function getAccountDetail(id: string, now = new Date()) {
     account: { ...account, stage: effectiveStage(account.stage, deps, now) },
     contacts: contactList,
     reach: reachCounts(contactList),
-    timeline,
+    timeline: timeline.filter((t) => t.kind !== "note"), // comments get their own section
+    comments,
     permits: permitRows,
     machines: machs.map((m) => ({ ...m, deployment: deps.find((d) => d.machineId === m.id) ?? null })),
   };

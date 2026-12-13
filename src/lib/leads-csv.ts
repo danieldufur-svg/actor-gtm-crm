@@ -1,6 +1,6 @@
 import Papa from "papaparse";
 import { accountType, leadSource } from "@/db/schema";
-import { toCategory, toMedium, type ContactMedium, type ProspectCategory } from "./outreach";
+import { toCategory, toMedium, toQualified, toTemperature, type ContactMedium, type ProspectCategory, type Temperature } from "./outreach";
 
 type AccountType = (typeof accountType.enumValues)[number];
 type LeadSource = (typeof leadSource.enumValues)[number];
@@ -11,6 +11,8 @@ export type LeadRow = {
   source: LeadSource;
   category?: ProspectCategory;
   medium?: ContactMedium;
+  temperature?: Temperature;
+  qualified?: boolean;
   city?: string;
   licenseNumber?: string;
   fleetSize?: number;
@@ -28,6 +30,8 @@ const ALIASES: Record<keyof LeadRow, string[]> = {
   source: ["source", "lead source"],
   category: ["prospect category", "category", "industry", "vertical", "prospect type"],
   medium: ["medium", "medium of contact", "contact medium", "outreach", "outreach medium", "channel"],
+  temperature: ["temperature", "temp", "hot/warm/cold", "heat", "lead temperature"],
+  qualified: ["qualified", "qualified?", "is qualified", "qualification"],
   city: ["city", "location", "town", "area"],
   licenseNumber: ["license", "license number", "license #", "cslb", "cslb #", "lic"],
   fleetSize: ["fleet size", "fleet", "machines", "# machines", "equipment count"],
@@ -97,6 +101,8 @@ export function parseLeadsCsv(csv: string): ParseResult {
       source: toSource(get("source")),
       category: toCategory(get("category")) ?? undefined,
       medium: toMedium(get("medium")) ?? undefined,
+      temperature: toTemperature(get("temperature")) ?? undefined,
+      qualified: get("qualified") === undefined ? undefined : toQualified(get("qualified")),
       city: get("city"),
       licenseNumber: get("licenseNumber"),
       fleetSize: Number.isFinite(fleetSize) ? fleetSize : undefined,

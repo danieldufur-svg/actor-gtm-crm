@@ -25,6 +25,12 @@ heavy equipment (excavators, wheel loaders). The CRM tracks every deployment
   (`accounts.outreachMedium`: cold email, cold call, gift basket). Both lists live in
   `src/lib/outreach.ts`; add values there, not in the database.
 
+- **Temperature** (`accounts.temperature`: hot / warm / cold) and **qualified** (`accounts.qualified`)
+  are your own calls, set on cards, company pages, + New lead or import. **Comments** are activities
+  with `kind = "note"`, `integration = "comment"`; the latest shows on the card.
+- **Stage moves** happen by drag-and-drop or "Move to" on the board, only between Sourced, Contacted,
+  Site visit and Closed (`canMoveTo` in `src/lib/pipeline.ts`). A deal with no real touch (anything but
+  `system` activities) for 14 days is flagged quiet. Cards show machines (fleet size or machines logged).
 - **Outreach** is an activity with `kind` call / email / gift_basket, a `contactId` and an `outcome`
   (`src/lib/calls.ts`). Per person it rolls up to not contacted / reached out / talked.
   Hearing back for the first time moves an account from Sourced to Contacted.

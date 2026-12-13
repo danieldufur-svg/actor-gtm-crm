@@ -38,3 +38,30 @@ export function toMedium(v?: string | null): ContactMedium | null {
 
 export const categoryLabel = (id?: string | null) => PROSPECT_CATEGORIES.find((c) => c.id === id)?.label ?? null;
 export const mediumLabel = (id?: string | null) => CONTACT_MEDIUMS.find((m) => m.id === id)?.label ?? null;
+
+/** How hot a lead is, your call. Ordered hottest first. */
+export const TEMPERATURES = [
+  { id: "hot", label: "Hot" },
+  { id: "warm", label: "Warm" },
+  { id: "cold", label: "Cold" },
+] as const;
+export type Temperature = (typeof TEMPERATURES)[number]["id"];
+export const isTemperature = (v: unknown): v is Temperature => TEMPERATURES.some((t) => t.id === v);
+export const temperatureLabel = (id?: string | null) => TEMPERATURES.find((t) => t.id === id)?.label ?? null;
+
+/** "Hot", "HOT lead", "h" → "hot"; anything else → null. */
+export function toTemperature(v?: string | null): Temperature | null {
+  const s = (v ?? "").trim().toLowerCase();
+  if (!s) return null;
+  if (s.startsWith("h")) return "hot";
+  if (s.startsWith("w")) return "warm";
+  if (s.startsWith("c")) return "cold";
+  return null;
+}
+
+/** "Yes", "y", "x", "true", "qualified", "1" → true; "No", "not qualified", "" → false. */
+export function toQualified(v?: string | null): boolean {
+  const s = (v ?? "").trim().toLowerCase();
+  if (!s || s.startsWith("n") || s.includes("not") || s === "0" || s === "false") return false;
+  return ["y", "yes", "x", "✓", "true", "1", "qualified"].some((t) => s === t || s.startsWith(t));
+}

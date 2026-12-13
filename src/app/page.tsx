@@ -1,13 +1,16 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
-import { getPipeline, type PipelineCard, type PipelineFilter } from "@/lib/queries";
-import { CONTACT_MEDIUMS, PROSPECT_CATEGORIES, categoryLabel, mediumLabel } from "@/lib/outreach";
-import { conversion, formatAgo, STAGE_LABEL, STAGE_ORDER } from "@/lib/pipeline";
+import { getPipeline, type PipelineFilter } from "@/lib/queries";
+import { CONTACT_MEDIUMS, PROSPECT_CATEGORIES } from "@/lib/outreach";
+import { conversion, formatAgo, STAGE_ORDER } from "@/lib/pipeline";
 import { syncPermitsNow } from "./actions";
 import { SyncButton } from "@/components/sync-button";
+import { PipelineBoard } from "@/components/pipeline-board";
+import { NewLeadButton } from "@/components/lead-controls";
+import { TEMPERATURES } from "@/lib/outreach";
 
-type SearchParams = Promise<{ category?: string; medium?: string; source?: string }>;
+type SearchParams = Promise<{ category?: string; medium?: string; source?: string; temp?: string; qualified?: string }>;
 
 const CHANNELS = [
   { id: "job_posting", label: "Job openings" },
@@ -24,6 +27,7 @@ export default function PipelinePage({ searchParams }: { searchParams: SearchPar
           <h1 className="font-display text-3xl font-semibold">Pipeline</h1>
           <span className="text-sm text-muted">Bay Area · lead → live</span>
         </div>
+        <NewLeadButton />
       </header>
       <Suspense fallback={<p className="text-muted">Loading pipeline…</p>}>
         <PipelineData searchParams={searchParams} />
@@ -39,6 +43,8 @@ async function PipelineData({ searchParams }: { searchParams: SearchParams }) {
     category: PROSPECT_CATEGORIES.some((c) => c.id === sp.category) ? sp.category : undefined,
     medium: CONTACT_MEDIUMS.some((m) => m.id === sp.medium) ? sp.medium : undefined,
     source: CHANNELS.some((c) => c.id === sp.source) ? sp.source : undefined,
+    temp: TEMPERATURES.some((t) => t.id === sp.temp) ? sp.temp : undefined,
+    qualified: sp.qualified === "yes" || sp.qualified === "no" ? sp.qualified : undefined,
   };
   const now = new Date();
   const p = await getPipeline(now, filter);
@@ -48,7 +54,7 @@ async function PipelineData({ searchParams }: { searchParams: SearchParams }) {
     <>
       {p.hasSample && (
         <p className="text-xs bg-amber-soft rounded-md px-3 py-2 self-start">
-          Includes sample data (marked <b>Sample</b>). Real leads come in via <code>npm run import:leads</code>.
+          Includes sample data (marked <b>Sample</b>). Add real leads with <b>+ New lead</b> or the <Link href="/import" className="text-link underline">Import leads</Link> page.
         </p>
       )}
 
@@ -72,19 +78,7 @@ async function PipelineData({ searchParams }: { searchParams: SearchParams }) {
         </div>
       </section>
 
-      <section className="flex gap-3 overflow-x-auto pb-1" aria-label="Pipeline board">
-        {STAGE_ORDER.map((s) => (
-          <div key={s} className="flex-[1_0_170px] flex flex-col gap-2.5">
-            <div className={`flex justify-between text-xs font-semibold tracking-[.06em] uppercase ${s === "live" ? "text-live" : "text-muted"}`}>
-              <span>{STAGE_LABEL[s]}</span>
-              <span>{p.byStage[s].length}</span>
-            </div>
-            {p.byStage[s].map((c) => (
-              <Card key={c.id} c={c} />
-            ))}
-          </div>
-        ))}
-      </section>
+      <PipelineBoard cards={STAGE_ORDER.flatMap((st) => p.byStage[st])} />
 
       <section className="flex flex-wrap gap-4">
         <div className="flex-[3_1_560px] min-w-0 bg-white border border-line rounded-[10px]">
@@ -209,48 +203,6 @@ function Kpi({ label, value, note, noteClass }: { label: string; value: number; 
   );
 }
 
-const SOURCE_LABEL: Record<string, string> = {
-  permit: "Permit",
-  cslb: "CSLB",
-  places: "Places",
-  dealer_network: "Dealer network",
-  walk_up: "Walk-up",
-  referral: "Referral",
-  fleet_rental: "Fleet renter",
-  manual_import: "Import",
-  job_posting: "Job opening",
-};
-
-function Card({ c }: { c: PipelineCard }) {
-  const live = c.stage === "live";
-  return (
-    <article className={`bg-white border rounded-lg p-3 flex flex-col gap-2 ${live ? "border-[#BFE3CD]" : "border-line"}`}>
-      <div className="flex justify-between gap-2 items-start">
-        <Link href={`/accounts/${c.id}`} className="text-sm font-bold text-ink hover:text-link hover:underline">
-          {c.name}
-        </Link>
-        {c.isSample && <span className="text-[10px] uppercase tracking-wide text-muted">Sample</span>}
-      </div>
-      <div className="flex gap-1.5 flex-wrap text-[11px]">
-        <span className="bg-amber-soft px-[7px] py-0.5 rounded">
-          {SOURCE_LABEL[c.source]}
-          {c.city ? ` · ${c.city}` : ""}
-        </span>
-        {c.category ? (
-          <span className="bg-[#E7EEFB] px-[7px] py-0.5 rounded">{categoryLabel(c.category)}</span>
-        ) : (
-          <span className="bg-[#EEF1F6] px-[7px] py-0.5 rounded capitalize">{c.type.replace("_", " ")}</span>
-        )}
-        {c.outreachMedium && (
-          <span className="bg-[#F3E9FB] px-[7px] py-0.5 rounded">{mediumLabel(c.outreachMedium)}</span>
-        )}
-        {c.streaming > 0 && <span className="bg-live-soft text-live px-[7px] py-0.5 rounded">● {c.streaming} streaming</span>}
-        {c.quiet > 0 && <span className="bg-quiet-soft text-quiet px-[7px] py-0.5 rounded">● {c.quiet} quiet</span>}
-      </div>
-      {c.nextStep && <span className="text-xs text-muted">Next: {c.nextStep}</span>}
-    </article>
-  );
-}
 
 function FilterBar({ filter, mediumCounts }: { filter: PipelineFilter; mediumCounts: Record<string, number> }) {
   const href = (next: PipelineFilter) => {
@@ -258,6 +210,8 @@ function FilterBar({ filter, mediumCounts }: { filter: PipelineFilter; mediumCou
     if (next.category) q.set("category", next.category);
     if (next.medium) q.set("medium", next.medium);
     if (next.source) q.set("source", next.source);
+    if (next.temp) q.set("temp", next.temp);
+    if (next.qualified) q.set("qualified", next.qualified);
     const s = q.toString();
     return s ? `/?${s}` : "/";
   };
@@ -291,6 +245,19 @@ function FilterBar({ filter, mediumCounts }: { filter: PipelineFilter; mediumCou
             {m.label} <span className="ml-1.5 font-mono text-[11px] opacity-70">{mediumCounts[m.id] ?? 0}</span>
           </Link>
         ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold tracking-[.06em] uppercase text-muted mr-1">Temperature</span>
+        <Link href={href({ ...filter, temp: undefined })} className={chip(!filter.temp)}>All</Link>
+        {TEMPERATURES.map((t) => (
+          <Link key={t.id} href={href({ ...filter, temp: t.id })} className={chip(filter.temp === t.id)}>{t.label}</Link>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold tracking-[.06em] uppercase text-muted mr-1">Qualified</span>
+        <Link href={href({ ...filter, qualified: undefined })} className={chip(!filter.qualified)}>All</Link>
+        <Link href={href({ ...filter, qualified: "yes" })} className={chip(filter.qualified === "yes")}>Qualified</Link>
+        <Link href={href({ ...filter, qualified: "no" })} className={chip(filter.qualified === "no")}>Not qualified</Link>
       </div>
     </section>
   );

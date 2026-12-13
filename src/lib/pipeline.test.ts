@@ -48,3 +48,28 @@ it("formats time since heartbeat", () => {
   expect(formatAgo(hoursAgo(52), now)).toBe("2 d ago");
   expect(formatAgo(null, now)).toBe("never");
 });
+
+describe("moving deals by hand", () => {
+  it("allows the sales stages and refuses the hardware ones", async () => {
+    const { canMoveTo } = await import("./pipeline");
+    expect(canMoveTo("contacted", "site_visit", false)).toEqual({ ok: true });
+    expect(canMoveTo("closed", "sourced", false)).toEqual({ ok: true }); // a deal can fall back
+    expect(canMoveTo("closed", "live", false)).toMatchObject({ ok: false, reason: expect.stringMatching(/automatically/) });
+    expect(canMoveTo("closed", "installed", false).ok).toBe(false);
+    expect(canMoveTo("installed", "contacted", true)).toMatchObject({ ok: false, reason: expect.stringMatching(/hardware installed/) });
+    expect(canMoveTo("sourced", "sourced", false).ok).toBe(false);
+  });
+});
+
+describe("deal quiet flags and machine counts", () => {
+  it("flags open deals untouched for 14+ days, never installed or live ones", async () => {
+    const { dealQuietDays, machinesFor } = await import("./pipeline");
+    const daysAgo = (d: number) => new Date(now.getTime() - d * 86400_000);
+    expect(dealQuietDays("contacted", daysAgo(13), now)).toBeNull();
+    expect(dealQuietDays("contacted", daysAgo(21), now)).toBe(21);
+    expect(dealQuietDays("live", daysAgo(90), now)).toBeNull();
+    expect(machinesFor(9, 2)).toBe(9);
+    expect(machinesFor(null, 4)).toBe(4);
+    expect(machinesFor(undefined, 0)).toBe(0);
+  });
+});

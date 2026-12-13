@@ -27,6 +27,7 @@ export async function importLeads(db: Db, rows: LeadRow[], label = "spreadsheet"
       .insert(accounts)
       .values({
         name: r.company, type: r.type, source: r.source, category: r.category, outreachMedium: r.medium,
+        temperature: r.temperature, qualified: r.qualified ?? false,
         city: r.city, licenseNumber: r.licenseNumber, fleetSize: r.fleetSize,
       })
       .returning({ id: accounts.id });

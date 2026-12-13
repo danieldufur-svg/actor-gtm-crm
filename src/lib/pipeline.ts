@@ -71,3 +71,32 @@ export function formatAgo(date: Date | null, now = new Date()): string {
   if (hours < 48) return `${hours} h ago`;
   return `${Math.round(hours / 24)} d ago`;
 }
+
+/** Stages you can set by hand. Installed and Live come from deployments, never from a drag. */
+export const MANUAL_STAGES: Stage[] = ["sourced", "contacted", "site_visit", "closed"];
+
+export type MoveCheck = { ok: true } | { ok: false; reason: string };
+
+export function canMoveTo(current: Stage, target: Stage, hasDeployments: boolean): MoveCheck {
+  if (current === target) return { ok: false, reason: "Already in that stage" };
+  if (!MANUAL_STAGES.includes(target))
+    return { ok: false, reason: `${STAGE_LABEL[target]} is set automatically once hardware is installed and reporting` };
+  if (hasDeployments) return { ok: false, reason: "This account has hardware installed; its stage follows the machines" };
+  return { ok: true };
+}
+
+/** A deal nobody has touched in this many days gets a quiet flag. */
+export const DEAL_QUIET_DAYS = 14;
+const DAY = 24 * HOUR;
+
+/** Days since the last real touch, or null when the stage doesn't need chasing (installed/live). */
+export function dealQuietDays(stage: Stage, lastTouch: Date, now = new Date()): number | null {
+  if (!MANUAL_STAGES.includes(stage)) return null;
+  const days = Math.floor((now.getTime() - lastTouch.getTime()) / DAY);
+  return days >= DEAL_QUIET_DAYS ? days : null;
+}
+
+/** Machines a deal represents: the fleet size you noted, or the machines logged, whichever is larger. */
+export function machinesFor(fleetSize: number | null | undefined, machinesLogged: number): number {
+  return Math.max(fleetSize ?? 0, machinesLogged);
+}

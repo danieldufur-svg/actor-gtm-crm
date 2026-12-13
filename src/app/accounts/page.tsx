@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { getAccounts } from "@/lib/queries";
+import { NewLeadButton, QualifiedCheckbox, TemperaturePicker } from "@/components/lead-controls";
 import { categoryLabel } from "@/lib/outreach";
 import { formatAgo, STAGE_LABEL } from "@/lib/pipeline";
 
@@ -15,11 +16,14 @@ export default function AccountsPage({ searchParams }: { searchParams: SearchPar
           <h1 className="font-display text-3xl font-semibold">Companies</h1>
           <span className="text-sm text-muted">Click a company to see everyone there and who you&apos;ve reached</span>
         </div>
+        <div className="flex flex-wrap gap-3 items-center">
+        <NewLeadButton />
         <form action="/accounts" className="flex gap-2">
           <label className="sr-only" htmlFor="q">Search companies</label>
           <input id="q" name="q" placeholder="Company or city" className="h-9 w-56 rounded-md border border-line bg-white px-3 text-sm" />
           <button className="h-9 px-3 rounded-md bg-ink text-white text-sm font-medium">Search</button>
         </form>
+        </div>
       </header>
       <Suspense fallback={<p className="text-muted">Loading companies…</p>}>
         <AccountsData searchParams={searchParams} />
@@ -40,9 +44,10 @@ async function AccountsData({ searchParams }: { searchParams: SearchParams }) {
         <thead>
           <tr className="text-[11px] tracking-[.06em] uppercase text-muted bg-[#FAF9F6] text-left [&>th]:px-4 [&>th]:py-2.5 [&>th]:font-semibold [&>th]:border-b [&>th]:border-line">
             <th scope="col" className="w-[32%]">Company</th>
-            <th scope="col" className="w-[14%]">Stage</th>
-            <th scope="col" className="w-[30%]">People reached</th>
-            <th scope="col" className="w-[24%]">Last outreach</th>
+            <th scope="col" className="w-[12%]">Temperature</th>
+            <th scope="col" className="w-[12%]">Stage</th>
+            <th scope="col" className="w-[26%]">People reached</th>
+            <th scope="col" className="w-[18%]">Last outreach</th>
           </tr>
         </thead>
         <tbody>
@@ -51,14 +56,18 @@ async function AccountsData({ searchParams }: { searchParams: SearchParams }) {
             return (
               <tr key={a.id} className="[&>td]:px-4 [&>td]:py-3 [&>td]:border-b [&>td]:border-line last:[&>td]:border-b-0 hover:bg-[#FAF9F6]">
                 <td>
-                  <Link href={`/accounts/${a.id}`} className="font-semibold text-[14px] text-ink hover:text-link hover:underline">
-                    {a.name}
-                  </Link>
+                  <div className="flex items-center gap-2">
+                    <QualifiedCheckbox accountId={a.id} qualified={a.qualified} name={a.name} />
+                    <Link href={`/accounts/${a.id}`} className="font-semibold text-[14px] text-ink hover:text-link hover:underline">
+                      {a.name}
+                    </Link>
+                  </div>
                   <div className="text-xs text-muted mt-0.5">
                     {[categoryLabel(a.category), a.city].filter(Boolean).join(" · ") || "—"}
                     {a.isSample && <span className="ml-1.5 uppercase tracking-wide text-[10px]">Sample</span>}
                   </div>
                 </td>
+                <td><TemperaturePicker accountId={a.id} value={a.temperature} name={a.name} compact /></td>
                 <td>{STAGE_LABEL[a.stage]}</td>
                 <td>
                   {a.contactCount === 0 ? (

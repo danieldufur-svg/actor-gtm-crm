@@ -74,6 +74,8 @@ export const accounts = pgTable("accounts", {
   fleetSize: integer("fleet_size"),
   category: text("category"), // see src/lib/outreach.ts PROSPECT_CATEGORIES
   outreachMedium: text("outreach_medium"), // see src/lib/outreach.ts CONTACT_MEDIUMS
+  temperature: text("temperature"), // hot | warm | cold, see src/lib/outreach.ts TEMPERATURES
+  qualified: boolean("qualified").notNull().default(false),
   score: integer("score"),
   nextStep: text("next_step"),
   isSample: boolean("is_sample").notNull().default(false),

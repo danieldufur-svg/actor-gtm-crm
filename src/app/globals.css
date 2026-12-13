@@ -18,3 +18,8 @@
   --font-display: "Space Grotesk Variable", "Inter Variable", sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
 }
+
+@keyframes fadeout {
+  0%, 80% { opacity: 1; }
+  100% { opacity: 0; }
+}

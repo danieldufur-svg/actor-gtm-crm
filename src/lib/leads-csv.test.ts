@@ -32,3 +32,9 @@ it("maps loose spreadsheet headers and normalises values", () => {
   expect(skipped).toEqual([{ line: 4, reason: "no company name" }]);
   expect(unmapped).toEqual(["Instagram"]);
 });
+
+it("reads temperature and qualified in the ways people type them", async () => {
+  const { toQualified, toTemperature } = await import("./outreach");
+  expect(["Hot", "WARM", "cold lead", "h", ""].map(toTemperature)).toEqual(["hot", "warm", "cold", "hot", null]);
+  expect(["Yes", "y", "x", "TRUE", "Qualified", "No", "not qualified", "", "0"].map(toQualified)).toEqual([true, true, true, true, true, false, false, false, false]);
+});

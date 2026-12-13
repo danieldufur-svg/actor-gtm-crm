@@ -5,7 +5,8 @@ import { useOptimistic, useState, useTransition, type DragEvent } from "react";
 import { moveStage } from "@/app/actions";
 import type { Stage } from "@/db/schema";
 import { categoryLabel, mediumLabel } from "@/lib/outreach";
-import { MANUAL_STAGES, STAGE_LABEL, STAGE_ORDER } from "@/lib/pipeline";
+import { formatAgo, MANUAL_STAGES, STAGE_LABEL, STAGE_ORDER } from "@/lib/pipeline";
+import { lastContactedText } from "@/lib/calls";
 import type { PipelineCard } from "@/lib/queries";
 import { QualifiedCheckbox, TemperaturePicker } from "./lead-controls";
 
@@ -143,6 +144,9 @@ function Card({ c, onMove, onDragStart, onDragEnd }: { c: PipelineCard; onMove: 
         {c.quiet > 0 && <span className="bg-quiet-soft text-quiet px-[7px] py-0.5 rounded">● {c.quiet} quiet</span>}
       </div>
       {c.nextStep && <span className="text-xs text-muted">Next: {c.nextStep}</span>}
+      <span className={`text-[11px] ${c.lastContacted ? "text-ink" : "text-muted italic"}`}>
+        {lastContactedText(c.lastContacted && { ...c.lastContacted, at: new Date(c.lastContacted.at) }, (d) => formatAgo(d))}
+      </span>
       {c.latestComment && (
         <p className="text-xs text-ink bg-ground rounded px-2 py-1.5 line-clamp-2" title={c.latestComment}>
           &ldquo;{c.latestComment}&rdquo;

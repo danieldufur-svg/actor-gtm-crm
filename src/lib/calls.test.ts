@@ -35,3 +35,11 @@ it("phone helpers and outcome validation", () => {
   expect(isCallOutcome("voicemail")).toBe(true);
   expect(isCallOutcome("drop table")).toBe(false);
 });
+
+it("describes when a company was last contacted", async () => {
+  const { lastContactedText } = await import("./calls");
+  const ago = () => "3 d ago";
+  expect(lastContactedText(null, ago)).toBe("Not contacted yet");
+  expect(lastContactedText({ at: new Date(), kind: "call", contactName: "Sam Rivera" }, ago)).toBe("Last contacted 3 d ago · call with Sam Rivera");
+  expect(lastContactedText({ at: new Date(), kind: "gift_basket", contactName: null }, ago)).toBe("Last contacted 3 d ago · gift basket");
+});

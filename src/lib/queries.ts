@@ -29,6 +29,7 @@ export type PipelineCard = {
   temperature: string | null;
   qualified: boolean;
   latestComment: string | null;
+  lastContacted: { at: Date; kind: string; contactName: string | null } | null;
 };
 
 export type MachineHealth = {
@@ -43,7 +44,7 @@ export type PipelineFilter = { category?: string; medium?: string; source?: stri
 
 export async function getPipeline(now = new Date(), filter: PipelineFilter = {}) {
   const db = await getDb();
-  const [accts, machs, deps, permitRows, touches, comments] = await Promise.all([
+  const [accts, machs, deps, permitRows, touches, comments, outreach] = await Promise.all([
     db.select().from(accounts).orderBy(desc(accounts.score)),
     db.select().from(machines),
     db.select().from(deployments),
@@ -66,6 +67,7 @@ export async function getPipeline(now = new Date(), filter: PipelineFilter = {})
       .from(schema.activities)
       .where(and(eq(schema.activities.kind, "note"), eq(schema.activities.integration, "comment")))
       .orderBy(schema.activities.accountId, desc(schema.activities.occurredAt)),
+    lastContactedByAccount(db),
   ]);
   const latestComment = new Map(comments.map((c) => [c.accountId, c.summary]));
   const lastTouch = new Map(touches.map((t) => [t.accountId, new Date(t.at)]));
@@ -104,6 +106,7 @@ export async function getPipeline(now = new Date(), filter: PipelineFilter = {})
       temperature: a.temperature,
       qualified: a.qualified,
       latestComment: latestComment.get(a.id) ?? null,
+      lastContacted: outreach.get(a.id) ?? null,
     };
   });
 
@@ -372,6 +375,7 @@ export async function getAccountDetail(id: string, now = new Date()) {
   const deps = machs.length
     ? await db.select().from(deployments).where(inArray(deployments.machineId, machs.map((m) => m.id)))
     : [];
+  const lastContacted = (await lastContactedByAccount(db, id)).get(id) ?? null;
   const contactList = [...all].sort(queueOrder);
   return {
     account: { ...account, stage: effectiveStage(account.stage, deps, now) },
@@ -379,6 +383,7 @@ export async function getAccountDetail(id: string, now = new Date()) {
     reach: reachCounts(contactList),
     timeline: timeline.filter((t) => t.kind !== "note"), // comments get their own section
     comments,
+    lastContacted,
     permits: permitRows,
     machines: machs.map((m) => ({ ...m, deployment: deps.find((d) => d.machineId === m.id) ?? null })),
   };
@@ -387,7 +392,7 @@ export async function getAccountDetail(id: string, now = new Date()) {
 /** Company list with how many of each company's people you have reached. */
 export async function getAccounts(q?: string) {
   const db = await getDb();
-  const [accts, { all }] = await Promise.all([db.select().from(accounts).orderBy(accounts.name), loadContactRows()]);
+  const [accts, { all }, contacted] = await Promise.all([db.select().from(accounts).orderBy(accounts.name), loadContactRows(), lastContactedByAccount(db)]);
   const byAccount = new Map<string, ContactRow[]>();
   for (const c of all) byAccount.set(c.accountId, [...(byAccount.get(c.accountId) ?? []), c]);
   const needle = q?.trim().toLowerCase();
@@ -395,8 +400,8 @@ export async function getAccounts(q?: string) {
     .filter((a) => !needle || [a.name, a.city ?? ""].some((v) => v.toLowerCase().includes(needle)))
     .map((a) => {
       const people = byAccount.get(a.id) ?? [];
-      const lastAt = people.reduce<Date | null>((m, c) => (c.calls.lastAt && (!m || c.calls.lastAt > m) ? c.calls.lastAt : m), null);
-      return { ...a, contactCount: people.length, reach: reachCounts(people), lastTouch: lastAt };
+      const last = contacted.get(a.id) ?? null;
+      return { ...a, contactCount: people.length, reach: reachCounts(people), lastTouch: last?.at ?? null, lastContacted: last };
     });
 }
 
@@ -425,4 +430,27 @@ export async function getJobPostings(type?: string) {
     }),
     counts: Object.fromEntries(counts.map((c) => [c.type, c.n])) as Record<string, number>,
   };
+}
+
+/**
+ * The most recent outreach (call, cold email, gift basket, via job posting) per company, with who
+ * it was to. "Last contacted" means you reached out; comments and stage moves don't count.
+ */
+export async function lastContactedByAccount(db: Awaited<ReturnType<typeof getDb>>, accountId?: string) {
+  const rows = await db
+    .selectDistinctOn([schema.activities.accountId], {
+      accountId: schema.activities.accountId,
+      at: schema.activities.occurredAt,
+      kind: schema.activities.kind,
+      contactName: schema.contacts.name,
+    })
+    .from(schema.activities)
+    .leftJoin(schema.contacts, eq(schema.contacts.id, schema.activities.contactId))
+    .where(
+      accountId
+        ? and(inArray(schema.activities.kind, OUTREACH_KIND_IDS), eq(schema.activities.accountId, accountId))
+        : inArray(schema.activities.kind, OUTREACH_KIND_IDS),
+    )
+    .orderBy(schema.activities.accountId, desc(schema.activities.occurredAt));
+  return new Map(rows.map((r) => [r.accountId, { at: r.at, kind: r.kind as string, contactName: r.contactName }]));
 }

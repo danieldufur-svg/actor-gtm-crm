@@ -83,3 +83,13 @@ export function formatPhone(p: string | null): string {
   const m = p.match(/^\+1(\d{3})(\d{3})(\d{4})$/);
   return m ? `(${m[1]}) ${m[2]}-${m[3]}` : p;
 }
+
+/** "Last contacted 3 d ago · call with Sam Rivera" / "Not contacted yet" */
+export function lastContactedText(
+  last: { at: Date; kind: string; contactName: string | null } | null,
+  ago: (d: Date) => string,
+): string {
+  if (!last) return "Not contacted yet";
+  const how = (outreachKindLabel(last.kind) ?? "outreach").toLowerCase();
+  return `Last contacted ${ago(last.at)} · ${how}${last.contactName ? ` with ${last.contactName}` : ""}`;
+}

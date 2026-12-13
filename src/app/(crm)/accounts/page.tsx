@@ -47,7 +47,7 @@ async function AccountsData({ searchParams }: { searchParams: SearchParams }) {
             <th scope="col" className="w-[12%]">Temperature</th>
             <th scope="col" className="w-[12%]">Stage</th>
             <th scope="col" className="w-[26%]">People reached</th>
-            <th scope="col" className="w-[18%]">Last outreach</th>
+            <th scope="col" className="w-[18%]">Last contacted</th>
           </tr>
         </thead>
         <tbody>
@@ -86,7 +86,19 @@ async function AccountsData({ searchParams }: { searchParams: SearchParams }) {
                     </div>
                   )}
                 </td>
-                <td className="text-muted">{a.lastTouch ? formatAgo(a.lastTouch, now) : "Never"}</td>
+                <td>
+                  {a.lastContacted ? (
+                    <>
+                      <div>{formatAgo(a.lastContacted.at, now)}</div>
+                      <div className="text-xs text-muted">
+                        {a.lastContacted.kind === "email" ? "Cold email" : a.lastContacted.kind === "gift_basket" ? "Gift basket" : a.lastContacted.kind === "job_application" ? "Via job posting" : "Call"}
+                        {a.lastContacted.contactName ? ` · ${a.lastContacted.contactName}` : ""}
+                      </div>
+                    </>
+                  ) : (
+                    <span className="text-muted italic">Not contacted yet</span>
+                  )}
+                </td>
               </tr>
             );
           })}

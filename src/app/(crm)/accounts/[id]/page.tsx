@@ -7,7 +7,7 @@ import { QualifiedCheckbox, TemperaturePicker } from "@/components/lead-controls
 import { ContactItem, Field, TONE } from "@/components/contact-item";
 import { SubmitButton } from "@/components/submit-button";
 import { getAccountDetail } from "@/lib/queries";
-import { outcomeLabel, outcomeTone, REACH_LABEL } from "@/lib/calls";
+import { lastContactedText, outcomeLabel, outcomeTone, REACH_LABEL } from "@/lib/calls";
 import { categoryLabel, mediumLabel } from "@/lib/outreach";
 import { formatAgo, isQuiet, isStreaming, STAGE_LABEL } from "@/lib/pipeline";
 
@@ -70,6 +70,14 @@ async function AccountData({ params }: { params: Params }) {
             {a.score !== null && <span>Score {a.score}</span>}
           </div>
           {a.nextStep && <span className="text-sm">Next: {a.nextStep}</span>}
+          <span className={`text-sm ${d.lastContacted ? "" : "text-muted italic"}`}>
+            {lastContactedText(d.lastContacted, (t) => formatAgo(t, now))}
+            {d.lastContacted && (
+              <span className="text-muted">
+                {" "}({d.lastContacted.at.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Los_Angeles" })})
+              </span>
+            )}
+          </span>
         </div>
         <div className="flex flex-col gap-3 items-start">
           <QualifiedCheckbox accountId={a.id} qualified={a.qualified} name={a.name} withLabel />

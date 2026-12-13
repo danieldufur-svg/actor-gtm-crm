@@ -93,3 +93,35 @@ export function lastContactedText(
   const how = (outreachKindLabel(last.kind) ?? "outreach").toLowerCase();
   return `Last contacted ${ago(last.at)} · ${how}${last.contactName ? ` with ${last.contactName}` : ""}`;
 }
+
+/** Stages that mean you've already been in touch, in either pipeline. */
+const CONTACTED_STAGES = new Set(["contacted", "site_visit", "closed", "installed", "live", "quoted", "booked", "on_rent", "returned"]);
+
+export function stageMeansContacted(stage: string): boolean {
+  return CONTACTED_STAGES.has(stage);
+}
+
+/**
+ * "Last contacted" line, aware of the stage: a company past Sourced/Inquiry never reads
+ * "Not contacted yet", even when nobody logged the call.
+ */
+export function contactedLine(
+  last: { at: Date; kind: string; contactName: string | null } | null,
+  stage: string,
+  ago: (d: Date) => string,
+): string {
+  if (!last && stageMeansContacted(stage)) return "Contacted · no date logged";
+  return lastContactedText(last, ago);
+}
+
+/** Made-up but believable "first reached out" age for sample data, by stage (days ago). */
+export function sampleContactDaysAgo(stage: string, seed: string): number {
+  const base: Record<string, [number, number]> = {
+    contacted: [3, 12], quoted: [3, 10], site_visit: [14, 24], booked: [10, 20],
+    closed: [28, 42], on_rent: [25, 40], installed: [45, 60], live: [60, 90], returned: [70, 100],
+  };
+  const [lo, hi] = base[stage] ?? [2, 6];
+  let h = 0;
+  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return lo + (h % (hi - lo + 1));
+}

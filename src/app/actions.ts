@@ -261,6 +261,9 @@ const leadForm = z.object({
   medium: z.string().optional().default(""),
   comment: z.string().trim().max(4000).optional().default(""),
   source: z.enum(["manual_import", "website_demo", "instagram_ad", "enr_ad", "walk_up", "referral", "dealer_network"]).optional().default("manual_import"),
+  type: z.string().optional().default(""),
+  size: z.string().optional().default(""),
+  pipeline: z.enum(["demo", "rental"]).optional().default("demo"),
 });
 
 /** "+ New lead": a company and the person to reach there, in one step. */
@@ -268,7 +271,9 @@ export async function createLead(_prev: NewLeadResult, formData: FormData): Prom
   const parsed = leadForm.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { status: "error", message: parsed.error.issues[0]?.message ?? "Check the form" };
   const f = parsed.data;
-  const { isTemperature, PROSPECT_CATEGORIES, CONTACT_MEDIUMS } = await import("@/lib/outreach");
+  const { isTemperature, PROSPECT_CATEGORIES, CONTACT_MEDIUMS, isCompanySize, isCompanyType } = await import("@/lib/outreach");
+  const ctype = isCompanyType(f.type) ? f.type : null;
+  const csize = isCompanySize(f.size) ? f.size : null;
   const temperature = isTemperature(f.temperature) ? f.temperature : null;
   const category = PROSPECT_CATEGORIES.some((c) => c.id === f.category) ? f.category : null;
   const medium = CONTACT_MEDIUMS.some((m) => m.id === f.medium) ? f.medium : null;
@@ -282,12 +287,12 @@ export async function createLead(_prev: NewLeadResult, formData: FormData): Prom
     // Existing company: keep its stage; update what you just told us.
     await db
       .update(schema.accounts)
-      .set({ ...(temperature ? { temperature } : {}), ...(qualified ? { qualified } : {}), ...(category ? { category } : {}), ...(medium ? { outreachMedium: medium } : {}), updatedAt: new Date() })
+      .set({ ...(temperature ? { temperature } : {}), ...(qualified ? { qualified } : {}), ...(category ? { category } : {}), ...(medium ? { outreachMedium: medium } : {}), ...(ctype ? { type: ctype } : {}), ...(csize ? { companySize: csize } : {}), updatedAt: new Date() })
       .where(eq(schema.accounts.id, account.id));
   } else {
     const [a] = await db
       .insert(schema.accounts)
-      .values({ name: f.company, stage: "sourced", source: f.source, city: f.city || null, temperature, qualified, category, outreachMedium: medium })
+      .values({ name: f.company, stage: "sourced", source: f.source, city: f.city || null, temperature, qualified, category, outreachMedium: medium, type: ctype ?? "contractor", companySize: csize, pipeline: f.pipeline })
       .returning({ id: schema.accounts.id, name: schema.accounts.name });
     account = a;
     created = true;
@@ -350,4 +355,63 @@ export async function submitEnrLanding(_prev: LandingFormState, formData: FormDa
   if (!res.ok) return { status: "error", message: res.error };
   refresh();
   return { status: "done", name: f.name };
+}
+
+/** Company type (GC, subcontractor, warehouse...) and size band, from the company page. */
+export async function setCompanyProfile(accountId: string, field: "type" | "size", value: string): Promise<void> {
+  const { isCompanySize, isCompanyType } = await import("@/lib/outreach");
+  if (!uuid.safeParse(accountId).success) return;
+  const db = await getDb();
+  if (field === "type" && isCompanyType(value)) {
+    await db.update(schema.accounts).set({ type: value, updatedAt: new Date() }).where(eq(schema.accounts.id, accountId));
+  } else if (field === "size" && (value === "" || isCompanySize(value))) {
+    await db.update(schema.accounts).set({ companySize: value || null, updatedAt: new Date() }).where(eq(schema.accounts.id, accountId));
+  } else return;
+  refresh();
+}
+
+/** Rental customers board: drag or "Move to" between Inquiry, Quote sent, Booked, On rent and Returned. */
+export async function moveRentalStage(accountId: string, to: string): Promise<MoveResult> {
+  const { isRentalStage, rentalStageLabel } = await import("@/lib/rentals");
+  if (!uuid.safeParse(accountId).success || !isRentalStage(to)) return { ok: false, message: "That move isn't valid." };
+  const db = await getDb();
+  const [account] = await db.select().from(schema.accounts).where(eq(schema.accounts.id, accountId)).limit(1);
+  if (!account) return { ok: false, message: "Company not found." };
+  if (account.rentalStage === to) return { ok: false, message: "Already in that stage" };
+  await db.update(schema.accounts).set({ rentalStage: to, updatedAt: new Date() }).where(eq(schema.accounts.id, accountId));
+  await db.insert(schema.activities).values({
+    accountId, kind: "system", integration: "pipeline",
+    summary: `Rental stage moved: ${rentalStageLabel(account.rentalStage)} → ${rentalStageLabel(to)}`,
+  });
+  refresh();
+  return { ok: true, message: `${account.name} → ${rentalStageLabel(to)}` };
+}
+
+/** Which pipeline a company sits in: Demo clients or Rental customers. */
+export async function setPipeline(accountId: string, pipeline: string): Promise<void> {
+  const { isPipeline, pipelineLabel } = await import("@/lib/rentals");
+  if (!uuid.safeParse(accountId).success || !isPipeline(pipeline)) return;
+  const db = await getDb();
+  const [account] = await db.select({ pipeline: schema.accounts.pipeline }).from(schema.accounts).where(eq(schema.accounts.id, accountId)).limit(1);
+  if (!account || account.pipeline === pipeline) return;
+  await db.update(schema.accounts).set({ pipeline, updatedAt: new Date() }).where(eq(schema.accounts.id, accountId));
+  await db.insert(schema.activities).values({
+    accountId, kind: "system", integration: "pipeline",
+    summary: `Moved to the ${pipelineLabel(pipeline)} pipeline`,
+  });
+  refresh();
+}
+
+/** One answer on the qualification checklist: "yes", "no", or "" to clear it. */
+export async function setQualificationAnswer(accountId: string, criterion: string, answer: string): Promise<void> {
+  const { isCriterion, toQualification } = await import("@/lib/qualification");
+  if (!uuid.safeParse(accountId).success || !isCriterion(criterion) || !["yes", "no", ""].includes(answer)) return;
+  const db = await getDb();
+  const [account] = await db.select({ q: schema.accounts.qualification }).from(schema.accounts).where(eq(schema.accounts.id, accountId)).limit(1);
+  if (!account) return;
+  const q = toQualification(account.q);
+  if (answer) q[criterion] = answer as "yes" | "no";
+  else delete q[criterion];
+  await db.update(schema.accounts).set({ qualification: q, updatedAt: new Date() }).where(eq(schema.accounts.id, accountId));
+  refresh();
 }

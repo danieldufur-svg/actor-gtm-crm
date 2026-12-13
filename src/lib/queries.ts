@@ -3,6 +3,8 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Stage } from "@/db/schema";
 import { dealQuietDays, effectiveStage, funnelCounts, isQuiet, isStreaming, machinesFor, STAGE_ORDER } from "./pipeline";
+import { rentalQuietDays, RENTAL_STAGE_IDS, type PipelineId } from "./rentals";
+import { fitSummary, toQualification, type FitSummary } from "./qualification";
 import { OUTREACH_KIND_IDS, summarizeCalls, type CallSummary, type ReachStatus } from "./calls";
 
 const { accounts, machines, deployments, permits, licenses, syncRuns } = schema;
@@ -19,7 +21,8 @@ export type PipelineCard = {
   category: string | null;
   outreachMedium: string | null;
   isSample: boolean;
-  stage: Stage;
+  /** Demo pipeline: sourced…live. Rental pipeline: inquiry…returned. */
+  stage: string;
   streaming: number;
   quiet: number;
   dataHours7d: number;
@@ -30,6 +33,8 @@ export type PipelineCard = {
   qualified: boolean;
   latestComment: string | null;
   lastContacted: { at: Date; kind: string; contactName: string | null } | null;
+  companySize: string | null;
+  fit: FitSummary;
 };
 
 export type MachineHealth = {
@@ -40,9 +45,9 @@ export type MachineHealth = {
   quiet: boolean;
 };
 
-export type PipelineFilter = { category?: string; medium?: string; source?: string; temp?: string; qualified?: "yes" | "no" };
+export type PipelineFilter = { category?: string; medium?: string; source?: string; temp?: string; qualified?: "yes" | "no"; ctype?: string };
 
-export async function getPipeline(now = new Date(), filter: PipelineFilter = {}) {
+export async function getPipeline(now = new Date(), filter: PipelineFilter = {}, pipeline: PipelineId = "demo") {
   const db = await getDb();
   const [accts, machs, deps, permitRows, touches, comments, outreach] = await Promise.all([
     db.select().from(accounts).orderBy(desc(accounts.score)),
@@ -82,8 +87,11 @@ export async function getPipeline(now = new Date(), filter: PipelineFilter = {})
     depsByAccount.set(m.accountId, [...(depsByAccount.get(m.accountId) ?? []), d]);
   }
 
-  const allCards: PipelineCard[] = accts.map((a) => {
+  const rental = pipeline === "rental";
+  const allCards: PipelineCard[] = accts.filter((a) => a.pipeline === pipeline).map((a) => {
     const ds = depsByAccount.get(a.id) ?? [];
+    const stage = rental ? a.rentalStage : effectiveStage(a.stage, ds, now);
+    const touched = lastTouch.get(a.id) ?? a.createdAt;
     return {
       id: a.id,
       name: a.name,
@@ -96,17 +104,19 @@ export async function getPipeline(now = new Date(), filter: PipelineFilter = {})
       category: a.category,
       outreachMedium: a.outreachMedium,
       isSample: a.isSample,
-      stage: effectiveStage(a.stage, ds, now),
+      stage,
       streaming: ds.filter((d) => isStreaming(d, now)).length,
       quiet: ds.filter((d) => isQuiet(d, now)).length,
       dataHours7d: ds.reduce((sum, d) => sum + d.dataHours7d, 0),
       machines: machinesFor(a.fleetSize, machineCount.get(a.id) ?? 0),
-      quietDays: dealQuietDays(effectiveStage(a.stage, ds, now), lastTouch.get(a.id) ?? a.createdAt, now),
-      movable: ds.length === 0,
+      quietDays: rental ? rentalQuietDays(stage, touched, now) : dealQuietDays(stage as Stage, touched, now),
+      movable: rental || ds.length === 0,
       temperature: a.temperature,
       qualified: a.qualified,
       latestComment: latestComment.get(a.id) ?? null,
       lastContacted: outreach.get(a.id) ?? null,
+      companySize: a.companySize,
+      fit: fitSummary(toQualification(a.qualification)),
     };
   });
 
@@ -119,12 +129,14 @@ export async function getPipeline(now = new Date(), filter: PipelineFilter = {})
       (!filter.medium || c.outreachMedium === filter.medium) &&
       (!filter.source || c.source === filter.source) &&
       (!filter.temp || c.temperature === filter.temp) &&
-      (!filter.qualified || c.qualified === (filter.qualified === "yes")),
+      (!filter.qualified || c.qualified === (filter.qualified === "yes")) &&
+      (!filter.ctype || c.type === filter.ctype),
   );
 
   const byStage = Object.fromEntries(
     STAGE_ORDER.map((s) => [s, cards.filter((c) => c.stage === s)]),
   ) as Record<Stage, PipelineCard[]>;
+  const rentalCounts = Object.fromEntries(RENTAL_STAGE_IDS.map((s) => [s, cards.filter((c) => c.stage === s).length])) as Record<string, number>;
 
   const accountName = new Map(accts.map((a) => [a.id, a.name]));
   const health: MachineHealth[] = deps
@@ -143,7 +155,9 @@ export async function getPipeline(now = new Date(), filter: PipelineFilter = {})
 
   return {
     byStage,
-    funnel: funnelCounts(cards.map((c) => c.stage)),
+    cards,
+    rentalCounts,
+    funnel: funnelCounts(rental ? [] : cards.map((c) => c.stage as Stage)),
     kpis: {
       liveMachines: deps.filter((d) => isStreaming(d, now)).length,
       quietMachines: deps.filter((d) => isQuiet(d, now)).length,
@@ -152,7 +166,7 @@ export async function getPipeline(now = new Date(), filter: PipelineFilter = {})
     },
     health,
     permits: permitRows.map((r) => ({ ...r.p, classes: r.classes ?? [], accountName: r.accountName })),
-    hasSample: accts.some((a) => a.isSample),
+    hasSample: accts.some((a) => a.isSample && a.pipeline === pipeline),
     mediumCounts,
   };
 }

@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useOptimistic, useState, useTransition, type DragEvent } from "react";
-import { moveStage } from "@/app/actions";
-import type { Stage } from "@/db/schema";
-import { categoryLabel, mediumLabel } from "@/lib/outreach";
+import { moveRentalStage, moveStage } from "@/app/actions";
+import { RENTAL_STAGES } from "@/lib/rentals";
+import { categoryLabel, companyTypeShort, mediumLabel } from "@/lib/outreach";
 import { formatAgo, MANUAL_STAGES, STAGE_LABEL, STAGE_ORDER } from "@/lib/pipeline";
-import { lastContactedText } from "@/lib/calls";
+import { contactedLine } from "@/lib/calls";
 import type { PipelineCard } from "@/lib/queries";
 import { QualifiedCheckbox, TemperaturePicker } from "./lead-controls";
 
@@ -16,36 +16,43 @@ const SOURCE_LABEL: Record<string, string> = {
   website_demo: "Website demo", instagram_ad: "Instagram ad", enr_ad: "ENR ad",
 };
 
-type Move = { id: string; to: Stage };
+type Move = { id: string; to: string };
+type Column = { id: string; label: string; droppable: boolean };
+
+const DEMO_COLUMNS: Column[] = STAGE_ORDER.map((s) => ({ id: s, label: STAGE_LABEL[s], droppable: MANUAL_STAGES.includes(s) }));
+const RENTAL_COLUMNS: Column[] = RENTAL_STAGES.map((s) => ({ id: s.id, label: s.label, droppable: true }));
 
 /**
  * Drag a card to another column to change its stage. "Move to" on each card does the same
  * for keyboards and phones (touch screens don't support drag-and-drop). Installed and Live
  * aren't drop targets: they follow the installed hardware.
  */
-export function PipelineBoard({ cards }: { cards: PipelineCard[] }) {
+export function PipelineBoard({ cards, kind = "demo" }: { cards: PipelineCard[]; kind?: "demo" | "rental" }) {
+  const rental = kind === "rental";
+  const columns = rental ? RENTAL_COLUMNS : DEMO_COLUMNS;
   const [shown, applyMove] = useOptimistic(cards, (state: PipelineCard[], m: Move) =>
     state.map((c) => (c.id === m.id ? { ...c, stage: m.to, quietDays: null } : c)),
   );
   const [, startTransition] = useTransition();
   const [dragging, setDragging] = useState<PipelineCard | null>(null);
-  const [over, setOver] = useState<Stage | null>(null);
+  const [over, setOver] = useState<string | null>(null);
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
 
-  const move = (card: PipelineCard, to: Stage) => {
+  const move = (card: PipelineCard, to: string) => {
     if (card.stage === to) return;
-    if (!card.movable || !MANUAL_STAGES.includes(to)) {
-      setToast({ ok: false, text: !card.movable ? "This account has hardware installed; its stage follows the machines" : `${STAGE_LABEL[to]} is set automatically once hardware is installed and reporting` });
+    const col = columns.find((c) => c.id === to);
+    if (!card.movable || !col?.droppable) {
+      setToast({ ok: false, text: !card.movable ? "This account has hardware installed; its stage follows the machines" : `${col?.label ?? to} is set automatically once hardware is installed and reporting` });
       return;
     }
     startTransition(async () => {
       applyMove({ id: card.id, to });
-      const res = await moveStage(card.id, to);
+      const res = rental ? await moveRentalStage(card.id, to) : await moveStage(card.id, to);
       setToast({ ok: res.ok, text: res.message });
     });
   };
 
-  const onDrop = (e: DragEvent, to: Stage) => {
+  const onDrop = (e: DragEvent, to: string) => {
     e.preventDefault();
     setOver(null);
     if (dragging) move(dragging, to);
@@ -55,14 +62,17 @@ export function PipelineBoard({ cards }: { cards: PipelineCard[] }) {
   return (
     <>
       <p className="text-xs text-muted -mb-1">
-        Drag a card to change its stage, or use <b>Move to</b> on the card. Installed and Live update on their own from
-        the hardware. Deals untouched for 14+ days are flagged quiet.
+        {rental ? (
+          <>Drag a card to change its stage, or use <b>Move to</b> on the card. Rentals not yet out on rent and untouched for 7+ days are flagged quiet.</>
+        ) : (
+          <>Drag a card to change its stage, or use <b>Move to</b> on the card. Installed and Live update on their own from
+          the hardware. Deals untouched for 14+ days are flagged quiet.</>
+        )}
       </p>
       <section className="flex gap-3 overflow-x-auto pb-1" aria-label="Pipeline board">
-        {STAGE_ORDER.map((s) => {
+        {columns.map(({ id: s, label, droppable }) => {
           const col = shown.filter((c) => c.stage === s).sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
           const machines = col.reduce((n, c) => n + c.machines, 0);
-          const droppable = MANUAL_STAGES.includes(s);
           const highlight = dragging && over === s && droppable && dragging.movable;
           return (
             <div
@@ -77,15 +87,15 @@ export function PipelineBoard({ cards }: { cards: PipelineCard[] }) {
               onDrop={(e) => onDrop(e, s)}
               className={`flex-[1_0_180px] flex flex-col gap-2.5 rounded-lg p-1 -m-1 transition-colors ${highlight ? "bg-[#E7EEFB] outline-2 outline-dashed outline-link" : ""} ${dragging && !droppable ? "opacity-60" : ""}`}
             >
-              <div className={`flex flex-col gap-0.5 ${s === "live" ? "text-live" : "text-muted"}`}>
+              <div className={`flex flex-col gap-0.5 ${s === "live" || s === "on_rent" ? "text-live" : "text-muted"}`}>
                 <div className="flex justify-between text-xs font-semibold tracking-[.06em] uppercase">
-                  <span>{STAGE_LABEL[s]}</span>
+                  <span>{label}</span>
                   <span>{col.length}</span>
                 </div>
                 <span className="text-[11px] font-mono">{machines} machine{machines === 1 ? "" : "s"}</span>
               </div>
               {col.map((c) => (
-                <Card key={c.id} c={c} onMove={move} onDragStart={() => setDragging(c)} onDragEnd={() => { setDragging(null); setOver(null); }} />
+                <Card key={c.id} c={c} columns={columns} onMove={move} onDragStart={() => setDragging(c)} onDragEnd={() => { setDragging(null); setOver(null); }} />
               ))}
             </div>
           );
@@ -105,8 +115,8 @@ export function PipelineBoard({ cards }: { cards: PipelineCard[] }) {
   );
 }
 
-function Card({ c, onMove, onDragStart, onDragEnd }: { c: PipelineCard; onMove: (c: PipelineCard, to: Stage) => void; onDragStart: () => void; onDragEnd: () => void }) {
-  const live = c.stage === "live";
+function Card({ c, columns, onMove, onDragStart, onDragEnd }: { c: PipelineCard; columns: Column[]; onMove: (c: PipelineCard, to: string) => void; onDragStart: () => void; onDragEnd: () => void }) {
+  const live = c.stage === "live" || c.stage === "on_rent";
   return (
     <article
       draggable={c.movable}
@@ -128,24 +138,32 @@ function Card({ c, onMove, onDragStart, onDragEnd }: { c: PipelineCard; onMove: 
       <div className="flex items-center gap-2">
         <TemperaturePicker accountId={c.id} value={c.temperature} name={c.name} compact />
         <span className={`text-[11px] ${c.qualified ? "text-live font-medium" : "text-muted"}`}>{c.qualified ? "Qualified" : "Not qualified"}</span>
+        {c.fit.met + c.fit.failed > 0 && (
+          <span
+            className={`ml-auto font-mono text-[11px] ${c.fit.failed ? "text-quiet" : "text-muted"}`}
+            title={`Qualification checklist: ${c.fit.met} yes, ${c.fit.failed} no, ${c.fit.unknown} unanswered`}
+          >
+            fit {c.fit.met}/{c.fit.total}
+          </span>
+        )}
       </div>
       <div className="flex gap-1.5 flex-wrap text-[11px]">
         <span className="bg-amber-soft px-[7px] py-0.5 rounded">
           {SOURCE_LABEL[c.source] ?? c.source}
           {c.city ? ` · ${c.city}` : ""}
         </span>
-        {c.category ? (
-          <span className="bg-[#E7EEFB] px-[7px] py-0.5 rounded">{categoryLabel(c.category)}</span>
-        ) : (
-          <span className="bg-[#EEF1F6] px-[7px] py-0.5 rounded capitalize">{c.type.replace("_", " ")}</span>
-        )}
+        <span className="bg-[#EEF1F6] px-[7px] py-0.5 rounded font-medium">
+          {companyTypeShort(c.type)}
+          {c.companySize ? ` · ${c.companySize}` : ""}
+        </span>
+        {c.category && <span className="bg-[#E7EEFB] px-[7px] py-0.5 rounded">{categoryLabel(c.category)}</span>}
         {c.outreachMedium && <span className="bg-[#F3E9FB] px-[7px] py-0.5 rounded">{mediumLabel(c.outreachMedium)}</span>}
         {c.streaming > 0 && <span className="bg-live-soft text-live px-[7px] py-0.5 rounded">● {c.streaming} streaming</span>}
         {c.quiet > 0 && <span className="bg-quiet-soft text-quiet px-[7px] py-0.5 rounded">● {c.quiet} quiet</span>}
       </div>
       {c.nextStep && <span className="text-xs text-muted">Next: {c.nextStep}</span>}
       <span className={`text-[11px] ${c.lastContacted ? "text-ink" : "text-muted italic"}`}>
-        {lastContactedText(c.lastContacted && { ...c.lastContacted, at: new Date(c.lastContacted.at) }, (d) => formatAgo(d))}
+        {contactedLine(c.lastContacted && { ...c.lastContacted, at: new Date(c.lastContacted.at) }, c.stage, (d) => formatAgo(d))}
       </span>
       {c.latestComment && (
         <p className="text-xs text-ink bg-ground rounded px-2 py-1.5 line-clamp-2" title={c.latestComment}>
@@ -161,13 +179,13 @@ function Card({ c, onMove, onDragStart, onDragEnd }: { c: PipelineCard; onMove: 
           <span>Move to</span>
           <select
             value=""
-            onChange={(e) => e.target.value && onMove(c, e.target.value as Stage)}
+            onChange={(e) => e.target.value && onMove(c, e.target.value)}
             className="h-7 flex-1 rounded border border-line bg-white px-1 text-[11px] text-ink"
             aria-label={`Move ${c.name} to another stage`}
           >
-            <option value="">{STAGE_LABEL[c.stage]}</option>
-            {MANUAL_STAGES.filter((s) => s !== c.stage).map((s) => (
-              <option key={s} value={s}>{STAGE_LABEL[s]}</option>
+            <option value="">{columns.find((col) => col.id === c.stage)?.label ?? c.stage}</option>
+            {columns.filter((col) => col.droppable && col.id !== c.stage).map((col) => (
+              <option key={col.id} value={col.id}>{col.label}</option>
             ))}
           </select>
         </label>

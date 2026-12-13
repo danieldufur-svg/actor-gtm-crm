@@ -18,6 +18,9 @@ export const accountType = pgEnum("account_type", [
   "dealer",
   "fleet_owner",
   "fleet_renter",
+  "general_contractor",
+  "subcontractor",
+  "warehouse",
 ]);
 
 export const stage = pgEnum("stage", [
@@ -79,6 +82,10 @@ export const accounts = pgTable("accounts", {
   outreachMedium: text("outreach_medium"), // see src/lib/outreach.ts CONTACT_MEDIUMS
   temperature: text("temperature"), // hot | warm | cold, see src/lib/outreach.ts TEMPERATURES
   qualified: boolean("qualified").notNull().default(false),
+  companySize: text("company_size"), // employee band, see src/lib/outreach.ts COMPANY_SIZES
+  pipeline: text("pipeline").notNull().default("demo"), // demo | rental, see src/lib/rentals.ts
+  rentalStage: text("rental_stage").notNull().default("inquiry"), // used when pipeline = rental
+  qualification: jsonb("qualification").$type<Record<string, "yes" | "no">>().notNull().default({}), // src/lib/qualification.ts
   score: integer("score"),
   nextStep: text("next_step"),
   isSample: boolean("is_sample").notNull().default(false),
@@ -132,6 +139,8 @@ export const activities = pgTable("activities", {
   kind: activityKind("kind").notNull(),
   outcome: text("outcome"), // calls: see src/lib/calls.ts CALL_OUTCOMES
   summary: text("summary").notNull(),
+  transcript: text("transcript"), // calls: full transcript (uploaded recording or pasted)
+  details: jsonb("details").$type<Record<string, unknown>>(), // calls: extracted notes, provider, duration
   integration: text("integration"),
   occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
   ...timestamps,

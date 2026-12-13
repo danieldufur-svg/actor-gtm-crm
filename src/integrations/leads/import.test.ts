@@ -22,7 +22,7 @@ it("imports the downloadable template, and re-importing adds nothing", async () 
   const first = await importLeads(db, rows, "template");
   expect(first).toMatchObject({ created: 2, matched: 0, contactsAdded: 1 });
   const wh = (await db.select().from(schema.accounts)).find((a) => a.name.startsWith("Example Distribution"))!;
-  expect(wh).toMatchObject({ category: "warehouses", outreachMedium: "cold_call", type: "fleet_owner", fleetSize: 4, temperature: "hot", qualified: true });
+  expect(wh).toMatchObject({ category: "warehouses", outreachMedium: "cold_call", type: "warehouse", companySize: "51–200", fleetSize: 4, temperature: "hot", qualified: true });
   const gr = (await db.select().from(schema.accounts)).find((a) => a.name === "Example Grading Inc")!;
   expect(gr).toMatchObject({ temperature: "warm", qualified: false });
   const person = (await db.select().from(schema.contacts))[0];

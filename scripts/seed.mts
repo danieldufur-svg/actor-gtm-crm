@@ -14,7 +14,7 @@ await db.delete(accounts).where(eq(accounts.isSample, true));
 
 type Seed = {
   name: string;
-  type: "contractor" | "dealer" | "fleet_owner" | "fleet_renter";
+  type: "contractor" | "dealer" | "fleet_owner" | "fleet_renter" | "general_contractor" | "subcontractor" | "warehouse";
   stage: "sourced" | "contacted" | "site_visit" | "closed" | "installed" | "live";
   source: "permit" | "cslb" | "places" | "dealer_network" | "walk_up" | "referral" | "fleet_rental";
   city: string;
@@ -31,20 +31,20 @@ type Seed = {
 };
 
 const seeds: Seed[] = [
-  { name: "Sample Bayside Distribution Warehouse", type: "fleet_owner", stage: "sourced", source: "places", city: "Hayward", fleetSize: 4, category: "warehouses", medium: "cold_email", nextStep: "Cold email to facilities manager" },
-  { name: "Sample Peninsula Cold Storage", temperature: "hot", qualified: true, comment: "Ops director wants to see a demo on their reach trucks first.",  type: "fleet_owner", stage: "contacted", source: "walk_up", city: "South San Francisco", fleetSize: 3, category: "warehouses", medium: "gift_basket", nextStep: "Gift basket delivered, call Thu" },
-  { name: "Sample East Bay Logistics Yard", temperature: "hot", qualified: true,  type: "fleet_owner", stage: "site_visit", source: "referral", city: "Oakland", fleetSize: 6, category: "warehouses", medium: "cold_call", nextStep: "Yard walk Mon 8:00" },
+  { name: "Sample Bayside Distribution Warehouse", type: "warehouse", stage: "sourced", source: "places", city: "Hayward", fleetSize: 4, category: "warehouses", medium: "cold_email", nextStep: "Cold email to facilities manager" },
+  { name: "Sample Peninsula Cold Storage", temperature: "hot", qualified: true, comment: "Ops director wants to see a demo on their reach trucks first.",  type: "warehouse", stage: "contacted", source: "walk_up", city: "South San Francisco", fleetSize: 3, category: "warehouses", medium: "gift_basket", nextStep: "Gift basket delivered, call Thu" },
+  { name: "Sample East Bay Logistics Yard", temperature: "hot", qualified: true,  type: "warehouse", stage: "site_visit", source: "referral", city: "Oakland", fleetSize: 6, category: "warehouses", medium: "cold_call", nextStep: "Yard walk Mon 8:00" },
     { name: "Peninsula Equipment Sales", temperature: "warm",  lastTouchDaysAgo: 31, type: "dealer", stage: "sourced", source: "places", city: "Redwood City", score: 74, nextStep: "Intro to dealer principal" },
-  { name: "Bayview Site Prep", temperature: "warm", qualified: true, comment: "9 machines, mostly compact excavators. Owner answers texts, not email.",  lastTouchDaysAgo: 6, type: "fleet_owner", stage: "contacted", source: "referral", city: "Concord", fleetSize: 9, medium: "cold_call", nextStep: "Book yard visit" },
+  { name: "Bayview Site Prep", temperature: "warm", qualified: true, comment: "9 machines, mostly compact excavators. Owner answers texts, not email.",  lastTouchDaysAgo: 6, type: "subcontractor", stage: "contacted", source: "referral", city: "Concord", fleetSize: 9, medium: "cold_call", nextStep: "Book yard visit" },
   { name: "Coastal Trench Co.", temperature: "cold",  lastTouchDaysAgo: 23, type: "fleet_renter", stage: "contacted", source: "fleet_rental", city: "Hayward", medium: "cold_email", nextStep: "Follow-up email day 3" },
-  { name: "Delta Valley Grading", temperature: "warm", qualified: true,  lastTouchDaysAgo: 18, type: "contractor", stage: "site_visit", source: "walk_up", city: "Livermore", fleetSize: 6, nextStep: "Yard visit Tue 7:00" },
-  { name: "Mission Hill Excavating", temperature: "hot", qualified: true,  type: "contractor", stage: "closed", source: "referral", city: "San Francisco", nextStep: "Install Thu, 3 units" },
+  { name: "Delta Valley Grading", temperature: "warm", qualified: true,  lastTouchDaysAgo: 18, type: "subcontractor", stage: "site_visit", source: "walk_up", city: "Livermore", fleetSize: 6, nextStep: "Yard visit Tue 7:00" },
+  { name: "Mission Hill Excavating", temperature: "hot", qualified: true,  type: "subcontractor", stage: "closed", source: "referral", city: "San Francisco", nextStep: "Install Thu, 3 units" },
   {
-    name: "Redwood Civil", type: "contractor", stage: "installed", source: "cslb", city: "San Mateo", nextStep: "Confirm first heartbeat",
+    name: "Redwood Civil", type: "general_contractor", stage: "installed", source: "cslb", city: "San Mateo", nextStep: "Confirm first heartbeat",
     machines: [{ make: "Bobcat", model: "E35", kind: "excavator", unit: "AU-0131", hb: null }],
   },
   {
-    name: "Ridgeview Contractors", type: "contractor", stage: "live", source: "dealer_network", city: "San Jose", fleetSize: 5, nextStep: "Instrument Deere 210G",
+    name: "Ridgeview Contractors", type: "general_contractor", stage: "live", source: "dealer_network", city: "San Jose", fleetSize: 5, nextStep: "Instrument Deere 210G",
     machines: [
       { make: "Caterpillar", model: "308 CR", kind: "excavator", unit: "AU-0117", hb: 0.03, hours: 46.5 },
       { make: "Kubota", model: "KX040", kind: "excavator", unit: "AU-0118", hb: 0.1, hours: 39 },
@@ -53,7 +53,7 @@ const seeds: Seed[] = [
     ],
   },
   {
-    name: "Sierra Paving", type: "contractor", stage: "live", source: "dealer_network", city: "Oakland", nextStep: "Unit quiet: call fleet manager",
+    name: "Sierra Paving", type: "subcontractor", stage: "live", source: "dealer_network", city: "Oakland", nextStep: "Unit quiet: call fleet manager",
     machines: [{ make: "Volvo", model: "EC35", kind: "excavator", unit: "AU-0109", hb: 52, hours: 0 }],
   },
 ];
@@ -100,5 +100,8 @@ for (const s of seeds) {
 
 
 
-console.log(`Seeded ${seeds.length} sample accounts. Run npm run sync:permits for real permit signals.`);
+const { addSampleRentals, addSampleWarehouses, backfillSampleOutreach } = await import("../src/integrations/samples/warehouses");
+const extra = (await addSampleWarehouses(db, { force: true })) + (await addSampleRentals(db));
+await backfillSampleOutreach(db);
+console.log(`Seeded ${seeds.length + extra} sample accounts. Run npm run sync:permits for real permit signals.`);
 process.exit(0);

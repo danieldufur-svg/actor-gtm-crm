@@ -1,0 +1,57 @@
+/**
+ * Qualification checklist on each company page: quick yes / no / don't-know calls on whether
+ * a prospect fits Actor. Edit the questions here; answers are stored by `id` in accounts.qualification.
+ */
+
+/** Machine types Actor retrofits today. Used to pre-answer "runs machines Actor supports?" from logged machines. */
+export const ACTOR_MACHINE_TYPES = ["excavator", "wheel loader"] as const;
+
+export const QUALIFICATION_CRITERIA = [
+  { id: "repetitive", label: "Repetitive tasks on the job site?", hint: "Same cycle all day: mass excavation, trenching, loading trucks, moving stockpiles" },
+  { id: "actor_machines", label: "Runs machines Actor works on today?", hint: "Excavators or wheel loaders" },
+  { id: "operator_shortage", label: "Short on operators?", hint: "Hiring operators, paying overtime, machines sitting idle" },
+  { id: "multi_machine", label: "Two or more machines on one site?", hint: "One install pays off across a fleet" },
+  { id: "decision_maker", label: "Talking to the decision-maker?", hint: "Owner, ops director or fleet manager" },
+  { id: "long_project", label: "Work lined up for 3+ months?", hint: "Long enough to run a pilot" },
+] as const;
+
+export type CriterionId = (typeof QUALIFICATION_CRITERIA)[number]["id"];
+export type Answer = "yes" | "no";
+export type Qualification = Partial<Record<CriterionId, Answer>>;
+
+export function isCriterion(id: string): id is CriterionId {
+  return QUALIFICATION_CRITERIA.some((c) => c.id === id);
+}
+
+/** Read whatever is stored (jsonb, could be anything) into a clean set of answers. */
+export function toQualification(raw: unknown): Qualification {
+  const out: Qualification = {};
+  if (raw && typeof raw === "object") {
+    for (const [k, v] of Object.entries(raw)) if (isCriterion(k) && (v === "yes" || v === "no")) out[k] = v;
+  }
+  return out;
+}
+
+export type FitSummary = { met: number; failed: number; unknown: number; total: number };
+
+export function fitSummary(q: Qualification): FitSummary {
+  const total = QUALIFICATION_CRITERIA.length;
+  const met = QUALIFICATION_CRITERIA.filter((c) => q[c.id] === "yes").length;
+  const failed = QUALIFICATION_CRITERIA.filter((c) => q[c.id] === "no").length;
+  return { met, failed, unknown: total - met - failed, total };
+}
+
+/** Does a logged machine look like one Actor works on? Checks kind, then make + model. */
+export function isActorMachine(m: { kind?: string | null; make?: string | null; model?: string | null }): boolean {
+  const text = `${m.kind ?? ""} ${m.make ?? ""} ${m.model ?? ""}`.toLowerCase();
+  return /excavator|wheel ?loader|\bloader\b/.test(text);
+}
+
+/** A suggestion for the machines question, from the machines logged on the account (never stored). */
+export function machineHint(machines: { kind?: string | null; make?: string | null; model?: string | null }[]): string | null {
+  if (machines.length === 0) return null;
+  const fits = machines.filter(isActorMachine);
+  return fits.length
+    ? `${fits.length} of ${machines.length} logged machine${machines.length === 1 ? "" : "s"} fit: ${fits.map((m) => `${m.make} ${m.model}`.trim()).slice(0, 3).join(", ")}`
+    : `None of the ${machines.length} logged machine${machines.length === 1 ? "" : "s"} is an excavator or wheel loader`;
+}

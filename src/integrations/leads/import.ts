@@ -34,7 +34,7 @@ export async function importLeads(
       .insert(accounts)
       .values({
         name: r.company, type: r.type, source: channel ? channel.id : r.source, category: r.category, outreachMedium: r.medium,
-        temperature: r.temperature ?? channel?.temperature, qualified: r.qualified ?? false,
+        temperature: r.temperature ?? channel?.temperature, qualified: r.qualified ?? false, companySize: r.companySize,
         nextStep: channel?.nextStep,
         city: r.city, licenseNumber: r.licenseNumber, fleetSize: r.fleetSize,
       })

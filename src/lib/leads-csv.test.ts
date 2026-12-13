@@ -38,3 +38,11 @@ it("reads temperature and qualified in the ways people type them", async () => {
   expect(["Hot", "WARM", "cold lead", "h", ""].map(toTemperature)).toEqual(["hot", "warm", "cold", "hot", null]);
   expect(["Yes", "y", "x", "TRUE", "Qualified", "No", "not qualified", "", "0"].map(toQualified)).toEqual([true, true, true, true, true, false, false, false, false]);
 });
+
+it("reads company type and size the ways people write them", async () => {
+  const { toCompanySize, toCompanyType } = await import("./outreach");
+  expect(["GC", "General Contractor", "sub", "Subcontractor", "Warehouse", "3PL", "Cold storage", "Dealer", "", "Excavation"].map(toCompanyType)).toEqual([
+    "general_contractor", "general_contractor", "subcontractor", "subcontractor", "warehouse", "warehouse", "warehouse", "dealer", "contractor", "contractor",
+  ]);
+  expect(["8", "11-50", "about 120 employees", "500+", "1,200", "", "n/a"].map(toCompanySize)).toEqual(["1–10", "11–50", "51–200", "500+", "500+", null, null]);
+});

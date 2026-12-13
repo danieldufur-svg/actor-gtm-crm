@@ -65,3 +65,51 @@ export function toQualified(v?: string | null): boolean {
   if (!s || s.startsWith("n") || s.includes("not") || s === "0" || s === "false") return false;
   return ["y", "yes", "x", "✓", "true", "1", "qualified"].some((t) => s === t || s.startsWith(t));
 }
+
+/** What kind of company it is. Order = how they appear in menus. */
+export const COMPANY_TYPES = [
+  { id: "general_contractor", label: "General contractor", short: "GC" },
+  { id: "subcontractor", label: "Subcontractor", short: "Sub" },
+  { id: "warehouse", label: "Warehouse", short: "Warehouse" },
+  { id: "dealer", label: "Equipment dealer", short: "Dealer" },
+  { id: "fleet_owner", label: "Fleet owner", short: "Fleet owner" },
+  { id: "fleet_renter", label: "Fleet renter", short: "Fleet renter" },
+  { id: "contractor", label: "Contractor (other)", short: "Contractor" },
+] as const;
+export type CompanyType = (typeof COMPANY_TYPES)[number]["id"];
+export const isCompanyType = (v: unknown): v is CompanyType => COMPANY_TYPES.some((t) => t.id === v);
+export const companyTypeLabel = (id?: string | null) => COMPANY_TYPES.find((t) => t.id === id)?.label ?? null;
+export const companyTypeShort = (id?: string | null) => COMPANY_TYPES.find((t) => t.id === id)?.short ?? null;
+
+/** Employee bands. */
+export const COMPANY_SIZES = ["1–10", "11–50", "51–200", "201–500", "500+"] as const;
+export type CompanySize = (typeof COMPANY_SIZES)[number];
+export const isCompanySize = (v: unknown): v is CompanySize => (COMPANY_SIZES as readonly string[]).includes(v as string);
+
+/** "GC", "general contractor", "sub", "Subcontractor", "warehouse", "3PL", "dealer"... → type. */
+export function toCompanyType(v?: string | null): CompanyType {
+  const s = (v ?? "").trim().toLowerCase();
+  if (!s) return "contractor";
+  if (s === "gc" || s.includes("general contractor") || s.includes("general")) return "general_contractor";
+  if (s === "sub" || s.startsWith("sub") || s.includes("subcontract")) return "subcontractor";
+  if (s.includes("warehouse") || s.includes("distribution") || s.includes("3pl") || s.includes("logistics") || s.includes("cold storage")) return "warehouse";
+  if (s.includes("dealer")) return "dealer";
+  if (s.includes("rent")) return "fleet_renter";
+  if (s.includes("fleet")) return "fleet_owner";
+  return "contractor";
+}
+
+/** "35", "11-50", "about 120 employees", "500+" → band; unknown → null. */
+export function toCompanySize(v?: string | number | null): CompanySize | null {
+  if (v === null || v === undefined || v === "") return null;
+  const str = String(v).replace(/[–—]/g, "-").replace(/,/g, "");
+  const nums = [...str.matchAll(/\d+/g)].map((m) => Number(m[0]));
+  if (!nums.length) return null;
+  const n = nums.length >= 2 ? Math.round((nums[0] + nums[1]) / 2) : nums[0];
+  if (/\+/.test(str) && n >= 500) return "500+";
+  if (n <= 10) return "1–10";
+  if (n <= 50) return "11–50";
+  if (n <= 200) return "51–200";
+  if (n <= 500) return "201–500";
+  return "500+";
+}

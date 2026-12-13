@@ -3,7 +3,8 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { getAccounts } from "@/lib/queries";
 import { NewLeadButton, QualifiedCheckbox, TemperaturePicker } from "@/components/lead-controls";
-import { categoryLabel } from "@/lib/outreach";
+import { categoryLabel, companyTypeShort } from "@/lib/outreach";
+import { stageMeansContacted } from "@/lib/calls";
 import { formatAgo, STAGE_LABEL } from "@/lib/pipeline";
 
 type SearchParams = Promise<{ q?: string }>;
@@ -63,7 +64,7 @@ async function AccountsData({ searchParams }: { searchParams: SearchParams }) {
                     </Link>
                   </div>
                   <div className="text-xs text-muted mt-0.5">
-                    {[categoryLabel(a.category), a.city].filter(Boolean).join(" · ") || "—"}
+                    {[companyTypeShort(a.type), a.companySize && `${a.companySize} employees`, categoryLabel(a.category), a.city].filter(Boolean).join(" · ") || "—"}
                     {a.isSample && <span className="ml-1.5 uppercase tracking-wide text-[10px]">Sample</span>}
                   </div>
                 </td>
@@ -96,7 +97,9 @@ async function AccountsData({ searchParams }: { searchParams: SearchParams }) {
                       </div>
                     </>
                   ) : (
-                    <span className="text-muted italic">Not contacted yet</span>
+                    <span className="text-muted italic">
+                      {stageMeansContacted(a.pipeline === "rental" ? a.rentalStage : a.stage) ? "Contacted · no date logged" : "Not contacted yet"}
+                    </span>
                   )}
                 </td>
               </tr>

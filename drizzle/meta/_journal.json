@@ -50,6 +50,27 @@
       "when": 1797193889262,
       "tag": "0006_daily_beyonder",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797194738828,
+      "tag": "0007_hesitant_madame_web",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797194780662,
+      "tag": "0008_lyrical_thena",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797195024768,
+      "tag": "0009_naive_silk_fever",
+      "breakpoints": true
     }
   ]
 }

@@ -10,7 +10,14 @@ import { PipelineBoard } from "@/components/pipeline-board";
 import { NewLeadButton } from "@/components/lead-controls";
 import { TEMPERATURES } from "@/lib/outreach";
 
-type SearchParams = Promise<{ category?: string; medium?: string; source?: string; temp?: string; qualified?: string }>;
+type SearchParams = Promise<{ category?: string; medium?: string; source?: string; temp?: string; qualified?: string; ctype?: string }>;
+
+const TYPE_FILTERS = [
+  { id: "general_contractor", label: "GC" },
+  { id: "subcontractor", label: "Subcontractor" },
+  { id: "warehouse", label: "Warehouse" },
+  { id: "dealer", label: "Dealer" },
+];
 
 const CHANNELS = [
   { id: "website_demo", label: "Website demo" },
@@ -27,8 +34,8 @@ export default function PipelinePage({ searchParams }: { searchParams: SearchPar
     <>
       <header className="flex flex-wrap gap-4 items-center justify-between">
         <div className="flex flex-col gap-1">
-          <h1 className="font-display text-3xl font-semibold">Pipeline</h1>
-          <span className="text-sm text-muted">Bay Area · lead → live</span>
+          <h1 className="font-display text-3xl font-semibold">Demo clients</h1>
+          <span className="text-sm text-muted">Bay Area · lead → live · Actor hardware on their machines</span>
         </div>
         <NewLeadButton />
       </header>
@@ -48,6 +55,7 @@ async function PipelineData({ searchParams }: { searchParams: SearchParams }) {
     source: CHANNELS.some((c) => c.id === sp.source) ? sp.source : undefined,
     temp: TEMPERATURES.some((t) => t.id === sp.temp) ? sp.temp : undefined,
     qualified: sp.qualified === "yes" || sp.qualified === "no" ? sp.qualified : undefined,
+    ctype: TYPE_FILTERS.some((t) => t.id === sp.ctype) ? sp.ctype : undefined,
   };
   const now = new Date();
   const p = await getPipeline(now, filter);
@@ -81,7 +89,7 @@ async function PipelineData({ searchParams }: { searchParams: SearchParams }) {
         </div>
       </section>
 
-      <PipelineBoard cards={STAGE_ORDER.flatMap((st) => p.byStage[st])} />
+      <PipelineBoard cards={STAGE_ORDER.flatMap((st) => p.byStage[st])} kind="demo" />
 
       <section className="flex flex-wrap gap-4">
         <div className="flex-[3_1_560px] min-w-0 bg-white border border-line rounded-[10px]">
@@ -215,6 +223,7 @@ function FilterBar({ filter, mediumCounts }: { filter: PipelineFilter; mediumCou
     if (next.source) q.set("source", next.source);
     if (next.temp) q.set("temp", next.temp);
     if (next.qualified) q.set("qualified", next.qualified);
+    if (next.ctype) q.set("ctype", next.ctype);
     const s = q.toString();
     return s ? `/?${s}` : "/";
   };
@@ -247,6 +256,13 @@ function FilterBar({ filter, mediumCounts }: { filter: PipelineFilter; mediumCou
           <Link key={m.id} href={href({ ...filter, medium: m.id })} className={chip(filter.medium === m.id)}>
             {m.label} <span className="ml-1.5 font-mono text-[11px] opacity-70">{mediumCounts[m.id] ?? 0}</span>
           </Link>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold tracking-[.06em] uppercase text-muted mr-1">Company type</span>
+        <Link href={href({ ...filter, ctype: undefined })} className={chip(!filter.ctype)}>All</Link>
+        {TYPE_FILTERS.map((t) => (
+          <Link key={t.id} href={href({ ...filter, ctype: t.id })} className={chip(filter.ctype === t.id)}>{t.label}</Link>
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-2">

@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useOptimistic, useRef, useTransition } from "react";
-import { createLead, setQualified, setTemperature, type NewLeadResult } from "@/app/actions";
-import { CONTACT_MEDIUMS, PROSPECT_CATEGORIES, TEMPERATURES } from "@/lib/outreach";
+import { createLead, setCompanyProfile, setQualified, setTemperature, type NewLeadResult } from "@/app/actions";
+import { COMPANY_SIZES, COMPANY_TYPES, CONTACT_MEDIUMS, PROSPECT_CATEGORIES, TEMPERATURES } from "@/lib/outreach";
 
 export const TEMP_STYLE: Record<string, string> = {
   hot: "bg-[#FDE2DF] text-[#A1251B] border-[#F4B8B1]",
@@ -84,8 +84,43 @@ export function TemperaturePicker({ accountId, value, compact, name }: { account
   );
 }
 
+/** Company type and size dropdowns (company page). Save on change. */
+export function CompanyProfileControls({ accountId, type, size, name }: { accountId: string; type: string; size: string | null; name: string }) {
+  const [t, setT] = useOptimistic(type);
+  const [z, setZ] = useOptimistic(size ?? "");
+  const [, start] = useTransition();
+  const cls = "h-9 rounded-md border border-line bg-white px-2 text-sm text-ink";
+  return (
+    <div className="flex flex-wrap gap-2 items-center">
+      <label className="flex items-center gap-1.5 text-xs text-muted">
+        Type
+        <select
+          value={t}
+          aria-label={`${name}: company type`}
+          className={cls}
+          onChange={(e) => { const v = e.target.value; start(async () => { setT(v); await setCompanyProfile(accountId, "type", v); }); }}
+        >
+          {COMPANY_TYPES.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+        </select>
+      </label>
+      <label className="flex items-center gap-1.5 text-xs text-muted">
+        Size
+        <select
+          value={z}
+          aria-label={`${name}: company size`}
+          className={cls}
+          onChange={(e) => { const v = e.target.value; start(async () => { setZ(v); await setCompanyProfile(accountId, "size", v); }); }}
+        >
+          <option value="">Unknown</option>
+          {COMPANY_SIZES.map((o) => <option key={o} value={o}>{o} employees</option>)}
+        </select>
+      </label>
+    </div>
+  );
+}
+
 /** "+ New lead": company and the person to reach, temperature, qualified, first comment. */
-export function NewLeadButton() {
+export function NewLeadButton({ pipeline = "demo" }: { pipeline?: "demo" | "rental" }) {
   const [state, action, pending] = useActionState<NewLeadResult, FormData>(createLead, { status: "idle" });
   const form = useRef<HTMLFormElement>(null);
   const details = useRef<HTMLDetailsElement>(null);
@@ -97,14 +132,15 @@ export function NewLeadButton() {
   return (
     <details ref={details} className="group relative">
       <summary className="list-none cursor-pointer h-11 px-5 inline-flex items-center rounded-lg bg-ink text-white text-sm font-semibold hover:opacity-90">
-        + New lead
+        {pipeline === "rental" ? "+ New rental customer" : "+ New lead"}
       </summary>
       <div className="absolute right-0 top-[52px] z-40 w-[min(640px,calc(100vw-32px))] bg-white border border-line rounded-xl shadow-xl p-5 flex flex-col gap-3">
         <div className="flex justify-between items-center">
-          <h2 className="font-display text-lg font-semibold">New lead</h2>
+          <h2 className="font-display text-lg font-semibold">{pipeline === "rental" ? "New rental customer" : "New lead"}</h2>
           <button type="button" onClick={() => details.current?.removeAttribute("open")} className="text-sm text-muted hover:text-ink">Close</button>
         </div>
         <form ref={form} action={action} className="grid grid-cols-2 max-sm:grid-cols-1 gap-3">
+          <input type="hidden" name="pipeline" value={pipeline} />
           <label className="flex flex-col gap-1 text-xs text-muted col-span-full">
             Company *
             <input name="company" required className={field} placeholder="e.g. Bay Cold Storage" />
@@ -113,6 +149,20 @@ export function NewLeadButton() {
           <label className="flex flex-col gap-1 text-xs text-muted">Role<input name="role" className={field} placeholder="Fleet manager" /></label>
           <label className="flex flex-col gap-1 text-xs text-muted">Phone<input name="phone" type="tel" className={field} /></label>
           <label className="flex flex-col gap-1 text-xs text-muted">Email<input name="email" type="email" className={field} /></label>
+          <label className="flex flex-col gap-1 text-xs text-muted">
+            Company type
+            <select name="type" defaultValue="" className={field}>
+              <option value="">—</option>
+              {COMPANY_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-muted">
+            Company size
+            <select name="size" defaultValue="" className={field}>
+              <option value="">—</option>
+              {COMPANY_SIZES.map((z) => <option key={z} value={z}>{z} employees</option>)}
+            </select>
+          </label>
           <label className="flex flex-col gap-1 text-xs text-muted">City<input name="city" className={field} /></label>
           <label className="flex flex-col gap-1 text-xs text-muted">
             How they found us

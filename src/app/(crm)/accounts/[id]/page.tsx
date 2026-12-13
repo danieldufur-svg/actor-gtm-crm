@@ -3,11 +3,14 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { addComment, addContact } from "@/app/actions";
-import { QualifiedCheckbox, TemperaturePicker } from "@/components/lead-controls";
+import { CompanyProfileControls, QualifiedCheckbox, TemperaturePicker } from "@/components/lead-controls";
+import { PipelineSelect, QualificationChecklist } from "@/components/qualification-checklist";
+import { machineHint, toQualification } from "@/lib/qualification";
+import { PIPELINES, rentalStageLabel } from "@/lib/rentals";
 import { ContactItem, Field, TONE } from "@/components/contact-item";
 import { SubmitButton } from "@/components/submit-button";
 import { getAccountDetail } from "@/lib/queries";
-import { lastContactedText, outcomeLabel, outcomeTone, REACH_LABEL } from "@/lib/calls";
+import { contactedLine, outcomeLabel, outcomeTone, REACH_LABEL } from "@/lib/calls";
 import { categoryLabel, mediumLabel } from "@/lib/outreach";
 import { formatAgo, isQuiet, isStreaming, STAGE_LABEL } from "@/lib/pipeline";
 
@@ -48,7 +51,9 @@ async function AccountData({ params }: { params: Params }) {
   return (
     <>
       <nav className="text-[13px] text-muted">
-        <Link href="/" className="text-link hover:underline">Pipeline</Link> /{" "}
+        <Link href={a.pipeline === "rental" ? "/rentals" : "/"} className="text-link hover:underline">
+          {PIPELINES.find((p) => p.id === a.pipeline)?.label ?? "Pipeline"}
+        </Link> /{" "}
         <Link href="/accounts" className="text-link hover:underline">Companies</Link> / {a.name}
       </nav>
 
@@ -56,14 +61,14 @@ async function AccountData({ params }: { params: Params }) {
         <div className="flex flex-col gap-2.5 min-w-0">
           <div className="flex flex-wrap gap-3 items-center">
             <h1 className="font-display text-3xl font-semibold">{a.name}</h1>
-            <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${a.stage === "live" ? "bg-live-soft text-live" : "bg-[#EEF1F6]"}`}>
-              {STAGE_LABEL[a.stage]}
+            <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${a.stage === "live" && a.pipeline !== "rental" ? "bg-live-soft text-live" : "bg-[#EEF1F6]"}`}>
+              {a.pipeline === "rental" ? `Rental · ${rentalStageLabel(a.rentalStage)}` : STAGE_LABEL[a.stage]}
             </span>
             {a.isSample && <span className="text-[10px] uppercase tracking-wide text-muted">Sample</span>}
           </div>
           <div className="flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-muted">
             {categoryLabel(a.category) && <span>{categoryLabel(a.category)}</span>}
-            <span className="capitalize">{a.type.replace("_", " ")}</span>
+
             {a.city && <span>{a.city}</span>}
             {mediumLabel(a.outreachMedium) && <span>Outreach: {mediumLabel(a.outreachMedium)}</span>}
             {a.licenseNumber && <span>CSLB {a.licenseNumber}{a.licenseClasses ? ` · ${a.licenseClasses}` : ""}</span>}
@@ -71,7 +76,7 @@ async function AccountData({ params }: { params: Params }) {
           </div>
           {a.nextStep && <span className="text-sm">Next: {a.nextStep}</span>}
           <span className={`text-sm ${d.lastContacted ? "" : "text-muted italic"}`}>
-            {lastContactedText(d.lastContacted, (t) => formatAgo(t, now))}
+            {contactedLine(d.lastContacted, a.pipeline === "rental" ? a.rentalStage : a.stage, (t) => formatAgo(t, now))}
             {d.lastContacted && (
               <span className="text-muted">
                 {" "}({d.lastContacted.at.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Los_Angeles" })})
@@ -82,8 +87,12 @@ async function AccountData({ params }: { params: Params }) {
         <div className="flex flex-col gap-3 items-start">
           <QualifiedCheckbox accountId={a.id} qualified={a.qualified} name={a.name} withLabel />
           <TemperaturePicker accountId={a.id} value={a.temperature} name={a.name} />
+          <CompanyProfileControls accountId={a.id} type={a.type} size={a.companySize} name={a.name} />
+          <PipelineSelect accountId={a.id} value={a.pipeline} name={a.name} />
         </div>
       </header>
+
+      <QualificationChecklist accountId={a.id} answers={toQualification(a.qualification)} machineHint={machineHint(d.machines)} />
 
       <section className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3" aria-label="Who you've reached">
         <Stat label="People here" value={total} />

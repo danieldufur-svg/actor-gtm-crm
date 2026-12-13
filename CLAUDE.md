@@ -40,7 +40,16 @@ heavy equipment (excavators, wheel loaders). The CRM tracks every deployment
   (`src/lib/calls.ts`). Per person it rolls up to not contacted / reached out / talked.
   Hearing back for the first time moves an account from Sourced to Contacted.
 
-Pipeline stages, in order: `sourced → contacted → site_visit → closed → installed → live`.
+- **Two pipelines** (`accounts.pipeline`): **Demo clients** (`demo`, the board at `/`) and **Rental customers**
+  (`rental`, `/rentals`, Actor Fleet) with its own `rentalStage`: inquiry → quoted → booked → on_rent → returned
+  (`src/lib/rentals.ts`). Switch a company between them from its page.
+- **Company type** (GC / subcontractor / warehouse …) and **size** (employee band) live in `src/lib/outreach.ts`.
+- **Qualification checklist** (`accounts.qualification`, questions in `src/lib/qualification.ts`): yes/no per
+  question on the company page, "fit n/6" on cards. It never ticks Qualified by itself.
+- A company past the first stage never reads "Not contacted yet" (`contactedLine` in `src/lib/calls.ts`).
+  Sample rows get made-up outreach dates on deploy (`src/integrations/samples`); real leads never do.
+
+Pipeline stages (Demo clients), in order: `sourced → contacted → site_visit → closed → installed → live`.
 - `live` is **derived**, never set by hand: an account is live when at least one
   deployment has a heartbeat in the last 48 h (`src/lib/pipeline.ts`).
 - A deployment with no heartbeat for 48 h+ is **quiet** and must be flagged.

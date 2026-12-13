@@ -1,6 +1,7 @@
 import Papa from "papaparse";
 import { accountType, leadSource } from "@/db/schema";
 import { fallbackCompany } from "./inbound";
+import { toCompanySize, toCompanyType, type CompanySize } from "./outreach";
 import { toCategory, toMedium, toQualified, toTemperature, type ContactMedium, type ProspectCategory, type Temperature } from "./outreach";
 
 type AccountType = (typeof accountType.enumValues)[number];
@@ -14,6 +15,7 @@ export type LeadRow = {
   medium?: ContactMedium;
   temperature?: Temperature;
   qualified?: boolean;
+  companySize?: CompanySize;
   city?: string;
   licenseNumber?: string;
   fleetSize?: number;
@@ -27,12 +29,13 @@ export type LeadRow = {
 /** Header aliases, so whatever spreadsheet you've been keeping imports as-is. */
 const ALIASES: Record<keyof LeadRow, string[]> = {
   company: ["company", "company name", "company_name", "account", "business", "business name", "organization", "organisation", "name", "contractor"],
-  type: ["type", "account type", "segment"],
+  type: ["type", "company type", "account type", "segment", "gc/sub"],
   source: ["source", "lead source"],
   category: ["prospect category", "category", "industry", "vertical", "prospect type"],
   medium: ["medium", "medium of contact", "contact medium", "outreach", "outreach medium", "channel"],
   temperature: ["temperature", "temp", "hot/warm/cold", "heat", "lead temperature"],
   qualified: ["qualified", "qualified?", "is qualified", "qualification"],
+  companySize: ["company size", "size", "employees", "# employees", "number of employees", "headcount", "company_size"],
   city: ["city", "location", "town", "area", "city_name"],
   licenseNumber: ["license", "license number", "license #", "cslb", "cslb #", "lic"],
   fleetSize: ["fleet size", "fleet", "machines", "# machines", "equipment count"],
@@ -60,13 +63,6 @@ export function mapHeaders(headers: string[]): Partial<Record<keyof LeadRow, str
   return out;
 }
 
-function toType(v?: string): AccountType {
-  const s = norm(v ?? "");
-  if (s.includes("dealer")) return "dealer";
-  if (s.includes("rent")) return "fleet_renter";
-  if (s.includes("fleet")) return "fleet_owner";
-  return "contractor";
-}
 
 function toSource(v?: string): LeadSource {
   const s = norm(v ?? "").replace(/[\s-]+/g, "_");
@@ -124,12 +120,13 @@ export function parseLeadsCsv(csv: string, opts: { inbound?: boolean } = {}): Pa
     const fleetSize = fleet ? Number.parseInt(fleet.replace(/[^\d]/g, ""), 10) : undefined;
     rows.push({
       company,
-      type: toType(get("type")),
+      type: toCompanyType(get("type")),
       source: toSource(get("source")),
       category: toCategory(get("category")) ?? undefined,
       medium: toMedium(get("medium")) ?? undefined,
       temperature: toTemperature(get("temperature")) ?? undefined,
       qualified: get("qualified") === undefined ? undefined : toQualified(get("qualified")),
+      companySize: toCompanySize(get("companySize")) ?? undefined,
       city: get("city"),
       licenseNumber: get("licenseNumber"),
       fleetSize: Number.isFinite(fleetSize) ? fleetSize : undefined,

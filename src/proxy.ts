@@ -6,15 +6,18 @@ import { NextResponse, type NextRequest } from "next/server";
  * Replace with real accounts (e.g. Supabase Auth) before more than a couple of people use it.
  */
 export function proxy(request: NextRequest) {
-  const password = process.env.APP_PASSWORD;
+  // Trim: a value pasted into Vercel often carries a trailing space or newline.
+  const password = process.env.APP_PASSWORD?.trim();
   if (!password) return NextResponse.next();
 
   const header = request.headers.get("authorization") ?? "";
   const [scheme, encoded] = header.split(" ");
   if (scheme === "Basic" && encoded) {
-    const decoded = atob(encoded);
-    const pass = decoded.slice(decoded.indexOf(":") + 1);
-    if (decoded.includes(":") && pass === password) return NextResponse.next();
+    // Decode as UTF-8 so passwords with accented or other non-ASCII characters still match.
+    const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
+    const decoded = new TextDecoder().decode(bytes);
+    const sep = decoded.indexOf(":");
+    if (sep >= 0 && decoded.slice(sep + 1).trim() === password) return NextResponse.next();
   }
   return new NextResponse("Authentication required", {
     status: 401,

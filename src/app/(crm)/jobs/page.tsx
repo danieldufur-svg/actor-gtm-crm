@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { addJobPostingAction } from "@/app/actions";
+import { addJobPostingAction, syncJobsFeedNow } from "@/app/actions";
+import { SyncButton } from "@/components/sync-button";
+import { isEquipmentOperatorTitle, namesActorMachine } from "@/lib/job-postings";
 import { Field, ReachBadge } from "@/components/contact-item";
 import { SubmitButton } from "@/components/submit-button";
 import { getJobPostings } from "@/lib/queries";
 import { isJobPostingType, JOB_POSTING_TYPES, jobTypeLabel } from "@/lib/job-postings";
 import { STAGE_LABEL } from "@/lib/pipeline";
 
-type SearchParams = Promise<{ type?: string }>;
+type SearchParams = Promise<{ type?: string; kind?: string }>;
 
 const SEARCHES = [
   { label: "Forklift driver jobs, Bay Area", q: "forklift driver jobs bay area" },
@@ -43,7 +45,23 @@ export default function JobsPage({ searchParams }: { searchParams: SearchParams 
         ))}
       </section>
 
-      <details className="bg-white border border-line rounded-[10px] px-4 py-3 group" open>
+      <section className="bg-white border border-line rounded-[10px] px-4 py-3.5 flex flex-wrap gap-3 items-center justify-between" aria-label="Equipment operator jobs feed">
+        <div className="flex flex-col gap-0.5 max-w-[720px]">
+          <h2 className="font-display text-[17px] font-semibold flex items-center gap-2">
+            Equipment operator jobs feed
+            {process.env.JOBS_FEED_MODE !== "live" && <span className="text-[10px] uppercase tracking-wide font-semibold bg-amber-soft px-1.5 py-0.5 rounded">Mock</span>}
+          </h2>
+          <span className="text-xs text-muted">
+            Pulls Bay Area excavator, loader and heavy-equipment operator postings from a licensed jobs API (no scraping). Each new
+            company lands on Demo clients as a Sourced lead. Forklift jobs and postings outside the Bay Area are skipped.
+          </span>
+        </div>
+        <form action={syncJobsFeedNow}>
+          <SyncButton label="Pull operator jobs" />
+        </form>
+      </section>
+
+      <details className="bg-white border border-line rounded-[10px] px-4 py-3 group">
         <summary className="cursor-pointer text-sm font-semibold list-none flex items-center gap-2">
           <span className="text-lg leading-none group-open:rotate-45 transition-transform">+</span> Log a job opening
         </summary>
@@ -81,7 +99,10 @@ async function JobsData({ searchParams }: { searchParams: SearchParams }) {
   await connection();
   const sp = await searchParams;
   const type = isJobPostingType(sp.type) ? sp.type : undefined;
-  const { postings, counts } = await getJobPostings(type);
+  const equipment = sp.kind === "equipment";
+  const { postings: all, counts } = await getJobPostings(type);
+  const postings = equipment ? all.filter((p) => isEquipmentOperatorTitle(p.title)) : all;
+  const equipmentCount = (await getJobPostings()).postings.filter((p) => isEquipmentOperatorTitle(p.title)).length;
   const chip = (active: boolean) =>
     `px-3 h-8 inline-flex items-center rounded-full border text-[13px] ${active ? "bg-ink text-white border-ink" : "bg-white border-line hover:bg-ground"}`;
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
@@ -90,12 +111,15 @@ async function JobsData({ searchParams }: { searchParams: SearchParams }) {
     <>
       <section className="flex flex-wrap gap-2 items-center">
         <span className="text-xs font-semibold tracking-[.06em] uppercase text-muted mr-1">Type</span>
-        <Link href="/jobs" className={chip(!type)}>All <span className="ml-1.5 font-mono text-[11px] opacity-70">{total}</span></Link>
+        <Link href="/jobs" className={chip(!type && !equipment)}>All <span className="ml-1.5 font-mono text-[11px] opacity-70">{total}</span></Link>
         {JOB_POSTING_TYPES.map((t) => (
-          <Link key={t.id} href={`/jobs?type=${t.id}`} className={chip(type === t.id)}>
+          <Link key={t.id} href={`/jobs?type=${t.id}`} className={chip(type === t.id && !equipment)}>
             {t.label} <span className="ml-1.5 font-mono text-[11px] opacity-70">{counts[t.id] ?? 0}</span>
           </Link>
         ))}
+        <Link href="/jobs?kind=equipment" className={chip(equipment)}>
+          Equipment operators <span className="ml-1.5 font-mono text-[11px] opacity-70">{equipmentCount}</span>
+        </Link>
       </section>
 
       <div className="bg-white border border-line rounded-[10px] overflow-x-auto">
@@ -121,6 +145,9 @@ async function JobsData({ searchParams }: { searchParams: SearchParams }) {
                       <span className={`inline-block mt-1 text-[11px] px-1.5 py-0.5 rounded ${p.type === "operator" ? "bg-amber-soft text-[#7A5600]" : "bg-[#E7EEFB] text-[#1E3F94]"}`}>
                         {jobTypeLabel(p.type)}
                       </span>
+                      {namesActorMachine(p.title) && (
+                        <span className="inline-block mt-1 ml-1 text-[11px] px-1.5 py-0.5 rounded bg-live-soft text-live">Actor machine</span>
+                      )}
                       {p.notes && <div className="text-xs text-muted mt-1">{p.notes}</div>}
                     </td>
                     <td>

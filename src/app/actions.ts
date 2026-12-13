@@ -33,6 +33,13 @@ export async function syncPermitsNow(): Promise<void> {
   refresh();
 }
 
+/** "Pull operator jobs" on the Job openings page: the equipment-operator jobs feed (mock unless configured). */
+export async function syncJobsFeedNow(): Promise<void> {
+  const { jobsFeed } = await import("@/integrations/jobs-feed");
+  const { syncJobsFeed } = await import("@/integrations/jobs-feed/sync");
+  await syncJobsFeed(await getDb(), jobsFeed());
+  refresh();
+}
 
 const callForm = z.object({
   contactId: z.string().uuid(),

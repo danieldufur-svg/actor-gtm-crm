@@ -64,3 +64,17 @@ export function boardFromUrl(url?: string | null): string | null {
   if (host.includes("ziprecruiter")) return "ZipRecruiter";
   return host ? "Company site" : null;
 }
+
+const EQUIPMENT =
+  /\b(excavator|mini ex|loader|backhoe|dozer|bulldozer|grader|scraper|skid ?steer|heavy equipment|equipment operator|operating engineer|compact track loader|ctl)\b/i;
+const ACTOR_FIT = /\b(excavator|mini ex|wheel ?loader|loader)\b/i;
+
+/** Heavy-equipment seats (excavator, loader, dozer…), not forklifts or warehouse equipment. */
+export function isEquipmentOperatorTitle(title: string): boolean {
+  return EQUIPMENT.test(title) && !/\b(forklift|fork lift|reach truck|order picker|pallet)\b/i.test(title);
+}
+
+/** The posting names a machine Actor works on today (excavator or loader). */
+export function namesActorMachine(title: string): boolean {
+  return ACTOR_FIT.test(title);
+}

@@ -177,7 +177,8 @@ export async function getIntegrationStatus(): Promise<IntegrationStatus[]> {
   const db = await getDb();
   const lastRun = async (integration: string) =>
     (await db.select().from(syncRuns).where(eq(syncRuns.integration, integration)).orderBy(desc(syncRuns.startedAt)).limit(1))[0];
-  const [permitsRun, cslbRun, phoneRun, webRun, igRun, enrRun, [{ n: enrLeads }], [{ n: licenseCount }], [{ n: permitCount }]] = await Promise.all([
+  const [jobsFeedRun, permitsRun, cslbRun, phoneRun, webRun, igRun, enrRun, [{ n: enrLeads }], [{ n: licenseCount }], [{ n: permitCount }]] = await Promise.all([
+    lastRun("jobs_feed"),
     lastRun("permits"),
     lastRun("cslb"),
     lastRun("phone"),
@@ -197,6 +198,11 @@ export async function getIntegrationStatus(): Promise<IntegrationStatus[]> {
       name: "City permits",
       status: !permitsRun ? "planned" : !permitsRun.ok ? "error" : permitsRun.mode === "mock" ? "mock" : "live",
       detail: permitsRun ? `${time(permitsRun.finishedAt)} · ${permitCount} leads` : "not synced",
+    },
+    {
+      name: "Equipment operator jobs",
+      status: !jobsFeedRun ? "planned" : !jobsFeedRun.ok ? "error" : jobsFeedRun.mode === "mock" ? "mock" : "live",
+      detail: jobsFeedRun ? `jobs feed · ${time(jobsFeedRun.finishedAt)}` : "jobs feed · not synced",
     },
     {
       name: "CSLB licenses",

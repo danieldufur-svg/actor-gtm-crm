@@ -21,3 +21,13 @@ it("recognises Bay Area cities and job boards", () => {
   expect(boardFromUrl("https://sfbay.craigslist.org/eby/trd/d/x.html")).toBe("Craigslist");
   expect(boardFromUrl("not a url")).toBeNull();
 });
+
+it("picks out heavy-equipment operator postings, not forklift jobs", async () => {
+  const { isEquipmentOperatorTitle, namesActorMachine } = await import("./job-postings");
+  expect(isEquipmentOperatorTitle("Excavator Operator (Union, Local 3)")).toBe(true);
+  expect(isEquipmentOperatorTitle("Heavy Equipment Operator - Utilities")).toBe(true);
+  expect(isEquipmentOperatorTitle("Forklift Operator - Loader Dock")).toBe(false);
+  expect(isEquipmentOperatorTitle("Construction Superintendent")).toBe(false);
+  expect(namesActorMachine("Wheel Loader Operator")).toBe(true);
+  expect(namesActorMachine("Dozer Operator")).toBe(false);
+});

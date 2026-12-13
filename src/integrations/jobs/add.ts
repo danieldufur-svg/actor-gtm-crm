@@ -13,6 +13,8 @@ export type JobPostingInput = {
   board?: string | null;
   postedOn?: string | null; // YYYY-MM-DD
   notes?: string | null;
+  /** Settings for a company this creates (ignored when the company already exists). */
+  account?: { type?: "contractor" | "subcontractor" | "general_contractor" | "warehouse"; isSample?: boolean };
 };
 
 export type AddJobResult =
@@ -40,7 +42,8 @@ export async function addJobPosting(db: Db, input: JobPostingInput): Promise<Add
       .insert(accounts)
       .values({
         name: displayName(company),
-        type: "contractor",
+        type: input.account?.type ?? "contractor",
+        isSample: input.account?.isSample ?? false,
         stage: "sourced",
         source: "job_posting",
         city: input.city?.trim() || null,

@@ -100,8 +100,9 @@ for (const s of seeds) {
 
 
 
-const { addSampleRentals, addSampleWarehouses, backfillSampleOutreach } = await import("../src/integrations/samples/warehouses");
+const { addSampleOperatorJobs, addSampleRentals, addSampleWarehouses, backfillSampleOutreach } = await import("../src/integrations/samples/warehouses");
 const extra = (await addSampleWarehouses(db, { force: true })) + (await addSampleRentals(db));
+await addSampleOperatorJobs(db);
 await backfillSampleOutreach(db);
 console.log(`Seeded ${seeds.length + extra} sample accounts. Run npm run sync:permits for real permit signals.`);
 process.exit(0);

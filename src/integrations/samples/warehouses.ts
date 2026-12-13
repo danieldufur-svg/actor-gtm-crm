@@ -100,6 +100,15 @@ export const SAMPLE_RENTALS = [
   { name: "Sample Oakland Hills Excavation", city: "Oakland", size: "11–50", type: "subcontractor", stage: "returned", temp: "warm", machines: 1, medium: "cold_call", person: "Jamie Sample", role: "Owner", phone: "+14155550155", next: "Ask about buying hardware for their own fleet" },
 ] as const;
 
+/** Replays the mock equipment-operator jobs feed once per database, so the sample postings show up. */
+export async function addSampleOperatorJobs(db: Db): Promise<number> {
+  const done = await db.select({ id: syncRuns.id }).from(syncRuns).where(eq(syncRuns.integration, "jobs_feed")).limit(1);
+  if (done.length) return 0;
+  const { mockJobsFeed } = await import("@/integrations/jobs-feed/mock");
+  const { syncJobsFeed } = await import("@/integrations/jobs-feed/sync");
+  return (await syncJobsFeed(db, mockJobsFeed)).added;
+}
+
 export async function addSampleRentals(db: Db): Promise<number> {
   const MARK = "sample-rentals-v1";
   const done = await db.select({ id: syncRuns.id }).from(syncRuns).where(eq(syncRuns.integration, MARK)).limit(1);

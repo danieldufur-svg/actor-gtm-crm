@@ -19,6 +19,9 @@ heavy equipment (excavators, wheel loaders). The CRM tracks every deployment
   superintendent/PM ("GC position opening"); it creates or attaches to an account with source
   `job_posting`. Types and the title classifier live in `src/lib/job-postings.ts`. Postings are
   logged by hand or CSV; don't scrape job boards (their terms forbid it); use a licensed jobs API.
+- **Equipment operator jobs feed** (`src/integrations/jobs-feed/`, `JOBS_FEED_MODE`): a licensed jobs API adapter
+  (mock unless `JOBS_API_URL`/`JOBS_API_KEY` are set). Keeps Bay Area heavy-equipment operator postings
+  (`isEquipmentOperatorTitle`), skips forklift jobs; "Pull operator jobs" on the Job openings page.
 - **Inbound channels**: `website_demo` and `instagram_ad` arrive as spreadsheet exports on the Import page
   (`src/lib/inbound.ts`; Meta Leads Center exports are UTF-16/tab and use full_name, phone_number...).
   `enr_ad` arrives from the landing page at `/lp/enr` (UTM tags on the ad link go onto the timeline).

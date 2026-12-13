@@ -117,7 +117,7 @@ export function contactedLine(
 /** Made-up but believable "first reached out" age for sample data, by stage (days ago). */
 export function sampleContactDaysAgo(stage: string, seed: string): number {
   const base: Record<string, [number, number]> = {
-    contacted: [3, 12], quoted: [3, 10], site_visit: [14, 24], booked: [10, 20],
+    contacted: [3, 12], quoted: [2, 6], site_visit: [14, 24], booked: [4, 9],
     closed: [28, 42], on_rent: [25, 40], installed: [45, 60], live: [60, 90], returned: [70, 100],
   };
   const [lo, hi] = base[stage] ?? [2, 6];

@@ -32,12 +32,12 @@ export function pipelineLabel(v: string): string {
   return PIPELINES.find((p) => p.id === v)?.label ?? v;
 }
 
-/** Rentals that still need chasing (before the machine goes out) get a quiet flag after this many days. */
+/** Inquiries and quotes that still need chasing get a quiet flag after this many days. */
 export const RENTAL_QUIET_DAYS = 7;
 const DAY = 24 * 60 * 60 * 1000;
 
 export function rentalQuietDays(stage: string, lastTouch: Date, now = new Date()): number | null {
-  if (!["inquiry", "quoted", "booked"].includes(stage)) return null;
+  if (!["inquiry", "quoted"].includes(stage)) return null;
   const days = Math.floor((now.getTime() - lastTouch.getTime()) / DAY);
   return days >= RENTAL_QUIET_DAYS ? days : null;
 }

@@ -63,7 +63,7 @@ export function PipelineBoard({ cards, kind = "demo" }: { cards: PipelineCard[];
     <>
       <p className="text-xs text-muted -mb-1">
         {rental ? (
-          <>Drag a card to change its stage, or use <b>Move to</b> on the card. Rentals not yet out on rent and untouched for 7+ days are flagged quiet.</>
+          <>Drag a card to change its stage, or use <b>Move to</b> on the card. Inquiries and quotes untouched for 7+ days are flagged quiet.</>
         ) : (
           <>Drag a card to change its stage, or use <b>Move to</b> on the card. Installed and Live update on their own from
           the hardware. Deals untouched for 14+ days are flagged quiet.</>

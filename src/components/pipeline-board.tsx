@@ -11,7 +11,8 @@ import { QualifiedCheckbox, TemperaturePicker } from "./lead-controls";
 
 const SOURCE_LABEL: Record<string, string> = {
   permit: "Permit", cslb: "CSLB", places: "Places", dealer_network: "Dealer network", walk_up: "Walk-up",
-  referral: "Referral", fleet_rental: "Fleet renter", manual_import: "Import", job_posting: "Job opening",
+  referral: "Referral", fleet_rental: "Fleet renter", manual_import: "Added", job_posting: "Job opening",
+  website_demo: "Website demo", instagram_ad: "Instagram ad",
 };
 
 type Move = { id: string; to: Stage };

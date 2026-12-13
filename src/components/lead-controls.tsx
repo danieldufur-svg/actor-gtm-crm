@@ -115,6 +115,17 @@ export function NewLeadButton() {
           <label className="flex flex-col gap-1 text-xs text-muted">Email<input name="email" type="email" className={field} /></label>
           <label className="flex flex-col gap-1 text-xs text-muted">City<input name="city" className={field} /></label>
           <label className="flex flex-col gap-1 text-xs text-muted">
+            How they found us
+            <select name="source" defaultValue="manual_import" className={field}>
+              <option value="manual_import">Added by me</option>
+              <option value="website_demo">Website demo request</option>
+              <option value="instagram_ad">Instagram ad response</option>
+              <option value="walk_up">Walk-up / jobsite</option>
+              <option value="referral">Referral</option>
+              <option value="dealer_network">Dealer network</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-xs text-muted">
             Category
             <select name="category" defaultValue="" className={field}>
               <option value="">—</option>

@@ -138,20 +138,32 @@ export async function importLeadsAction(_prev: ImportResult, formData: FormData)
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) return { status: "error", message: "Choose a .csv or .xlsx file first." };
   if (file.size > 900_000) return { status: "error", message: "That file is over 900 KB. Split it into smaller files." };
+  const { isInboundChannel } = await import("@/lib/inbound");
+  const channelRaw = String(formData.get("channel") ?? "");
+  const channel = isInboundChannel(channelRaw) ? channelRaw : undefined;
   let csv: string;
   try {
-    csv = /\.xlsx$/i.test(file.name) ? await xlsxToCsv(await file.arrayBuffer()) : await file.text();
+    const buf = await file.arrayBuffer();
+    csv = /\.xlsx$/i.test(file.name) ? await xlsxToCsv(buf) : decodeText(buf);
   } catch {
     return { status: "error", message: "Couldn't read that file. Save it as .csv or .xlsx and try again." };
   }
   const { parseLeadsCsv } = await import("@/lib/leads-csv");
-  const { rows, skipped, unmapped } = parseLeadsCsv(csv);
+  const { rows, skipped, unmapped } = parseLeadsCsv(csv, { inbound: !!channel });
   if (rows.length === 0) return { status: "error", message: "No rows with a company name found. Is there a \"Company\" column?" };
   if (rows.length > 3000) return { status: "error", message: "Up to 3,000 rows at a time, please." };
   const { importLeads } = await import("@/integrations/leads/import");
-  const stats = await importLeads(await getDb(), rows, file.name);
+  const stats = await importLeads(await getDb(), rows, file.name, { channel });
   refresh();
   return { status: "done", ...stats, skipped, unmapped };
+}
+
+/** Meta's lead exports are often UTF-16 with a byte-order mark; everything else is UTF-8. */
+function decodeText(buf: ArrayBuffer): string {
+  const b = new Uint8Array(buf);
+  if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder("utf-16le").decode(buf);
+  if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder("utf-16be").decode(buf);
+  return new TextDecoder("utf-8").decode(buf);
 }
 
 async function xlsxToCsv(buf: ArrayBuffer): Promise<string> {
@@ -248,6 +260,7 @@ const leadForm = z.object({
   category: z.string().optional().default(""),
   medium: z.string().optional().default(""),
   comment: z.string().trim().max(4000).optional().default(""),
+  source: z.enum(["manual_import", "website_demo", "instagram_ad", "walk_up", "referral", "dealer_network"]).optional().default("manual_import"),
 });
 
 /** "+ New lead": a company and the person to reach there, in one step. */
@@ -274,7 +287,7 @@ export async function createLead(_prev: NewLeadResult, formData: FormData): Prom
   } else {
     const [a] = await db
       .insert(schema.accounts)
-      .values({ name: f.company, stage: "sourced", source: "manual_import", city: f.city || null, temperature, qualified, category, outreachMedium: medium })
+      .values({ name: f.company, stage: "sourced", source: f.source, city: f.city || null, temperature, qualified, category, outreachMedium: medium })
       .returning({ id: schema.accounts.id, name: schema.accounts.name });
     account = a;
     created = true;

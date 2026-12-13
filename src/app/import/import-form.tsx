@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { importLeadsAction, type ImportResult } from "@/app/actions";
 
-export function ImportForm() {
+export function ImportForm({ channel, label = "Import leads" }: { channel?: string; label?: string }) {
   const [state, action, pending] = useActionState<ImportResult, FormData>(importLeadsAction, { status: "idle" });
   return (
     <>
       <form action={action} className="flex flex-wrap gap-3 items-end">
+        {channel && <input type="hidden" name="channel" value={channel} />}
         <label className="flex flex-col gap-1 text-xs text-muted">
           Spreadsheet (.csv or .xlsx)
           <input
@@ -20,7 +21,7 @@ export function ImportForm() {
           />
         </label>
         <button disabled={pending} className="h-10 px-5 rounded-md bg-ink text-white text-sm font-semibold disabled:opacity-60">
-          {pending ? "Importing…" : "Import leads"}
+          {pending ? "Importing…" : label}
         </button>
       </form>
 

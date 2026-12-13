@@ -160,10 +160,12 @@ export async function getIntegrationStatus(): Promise<IntegrationStatus[]> {
   const db = await getDb();
   const lastRun = async (integration: string) =>
     (await db.select().from(syncRuns).where(eq(syncRuns.integration, integration)).orderBy(desc(syncRuns.startedAt)).limit(1))[0];
-  const [permitsRun, cslbRun, phoneRun, [{ n: licenseCount }], [{ n: permitCount }]] = await Promise.all([
+  const [permitsRun, cslbRun, phoneRun, webRun, igRun, [{ n: licenseCount }], [{ n: permitCount }]] = await Promise.all([
     lastRun("permits"),
     lastRun("cslb"),
     lastRun("phone"),
+    lastRun("website_demo"),
+    lastRun("instagram_ad"),
     db.select({ n: sql<number>`count(*)::int` }).from(licenses),
     db.select({ n: sql<number>`count(*)::int` }).from(permits).where(and(eq(permits.tier, "lead"))),
   ]);
@@ -181,6 +183,16 @@ export async function getIntegrationStatus(): Promise<IntegrationStatus[]> {
       name: "CSLB licenses",
       status: licenseCount > 0 ? "live" : "planned",
       detail: licenseCount > 0 ? `${licenseCount.toLocaleString()} on file · ${time(cslbRun?.finishedAt)}` : "import a list",
+    },
+    {
+      name: "Website demo requests",
+      status: webRun ? "live" : "planned",
+      detail: webRun ? `${webRun.stats.created ?? 0} new · ${time(webRun.finishedAt)}` : "spreadsheet upload",
+    },
+    {
+      name: "Instagram ad responses",
+      status: igRun ? "live" : "planned",
+      detail: igRun ? `${igRun.stats.created ?? 0} new · ${time(igRun.finishedAt)}` : "Meta leads export",
     },
     {
       name: "Phone contacts",

@@ -1,4 +1,5 @@
 import { ImportForm } from "./import-form";
+import { INBOUND_CHANNELS } from "@/lib/inbound";
 
 export default function ImportPage() {
   return (
@@ -32,6 +33,26 @@ export default function ImportPage() {
         <h2 className="font-display text-[17px] font-semibold">2. Upload it</h2>
         <ImportForm />
       </section>
+
+      <div className="flex flex-col gap-1 max-w-[860px] mt-2">
+        <h2 className="font-display text-xl font-semibold">Inbound leads</h2>
+        <p className="text-sm text-muted">
+          People who came to Actor. Upload the export as it comes; the columns are recognised automatically. If the
+          form didn&apos;t ask for a company, the lead is named after their email&apos;s company domain, or the person.
+        </p>
+      </div>
+      {INBOUND_CHANNELS.map((c) => (
+        <section key={c.id} className="bg-white border border-line rounded-[10px] px-5 py-4 flex flex-col gap-3 max-w-[860px]">
+          <div className="flex flex-wrap justify-between gap-2 items-baseline">
+            <h3 className="font-display text-[17px] font-semibold">{c.label}</h3>
+            <span className="text-xs text-muted">
+              Arrives <b className="text-ink">{c.temperature === "hot" ? "Hot" : "Warm"}</b> · next step: {c.nextStep.toLowerCase()}
+            </span>
+          </div>
+          <p className="text-[13px] text-muted">{c.howTo}</p>
+          <ImportForm channel={c.id} label={`Import ${c.short.toLowerCase()} leads`} />
+        </section>
+      ))}
     </>
   );
 }

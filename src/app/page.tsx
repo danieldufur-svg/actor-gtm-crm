@@ -13,6 +13,8 @@ import { TEMPERATURES } from "@/lib/outreach";
 type SearchParams = Promise<{ category?: string; medium?: string; source?: string; temp?: string; qualified?: string }>;
 
 const CHANNELS = [
+  { id: "website_demo", label: "Website demo" },
+  { id: "instagram_ad", label: "Instagram ad" },
   { id: "job_posting", label: "Job openings" },
   { id: "permit", label: "Permits" },
   { id: "cslb", label: "CSLB" },

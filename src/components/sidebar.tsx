@@ -16,7 +16,9 @@ export function Sidebar() {
           <span className="text-[11px] text-[#9A9DA4]">Prototype</span>
         </div>
       </div>
-      <NavLinks />
+      <Suspense fallback={<NavLinks static />}>
+        <NavLinks />
+      </Suspense>
       <div className="flex flex-col gap-2.5 text-xs">
         <span className="text-[11px] tracking-[.08em] uppercase text-[#9A9DA4]">Integrations</span>
         <Suspense fallback={<span className="text-[#9A9DA4]">Loading…</span>}>

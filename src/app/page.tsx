@@ -134,7 +134,13 @@ async function PipelineData({ searchParams }: { searchParams: SearchParams }) {
                           </>
                         ) : (
                           <>
-                            <div>{r.accountName ?? r.contractorName}</div>
+                            <div>
+                              {r.accountId ? (
+                                <Link href={`/accounts/${r.accountId}`} className="text-link hover:underline">{r.accountName}</Link>
+                              ) : (
+                                r.contractorName
+                              )}
+                            </div>
                             <div className="text-xs text-muted mt-0.5">
                               {r.contractorLicense ? `CSLB ${r.contractorLicense}` : "license not in feed"}
                               {r.classes.length > 0 && ` · ${r.classes.join(", ")}`}
@@ -211,7 +217,9 @@ function Card({ c }: { c: PipelineCard }) {
   return (
     <article className={`bg-white border rounded-lg p-3 flex flex-col gap-2 ${live ? "border-[#BFE3CD]" : "border-line"}`}>
       <div className="flex justify-between gap-2 items-start">
-        <b className="text-sm">{c.name}</b>
+        <Link href={`/accounts/${c.id}`} className="text-sm font-bold text-ink hover:text-link hover:underline">
+          {c.name}
+        </Link>
         {c.isSample && <span className="text-[10px] uppercase tracking-wide text-muted">Sample</span>}
       </div>
       <div className="flex gap-1.5 flex-wrap text-[11px]">

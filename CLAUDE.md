@@ -21,8 +21,9 @@ heavy equipment (excavators, wheel loaders). The CRM tracks every deployment
   (`accounts.outreachMedium`: cold email, cold call, gift basket). Both lists live in
   `src/lib/outreach.ts`; add values there, not in the database.
 
-- **Calls** are activities with `kind = "call"`, a `contactId` and an `outcome`
-  (`src/lib/calls.ts`). A first real conversation moves an account from Sourced to Contacted.
+- **Outreach** is an activity with `kind` call / email / gift_basket, a `contactId` and an `outcome`
+  (`src/lib/calls.ts`). Per person it rolls up to not contacted / reached out / talked.
+  Hearing back for the first time moves an account from Sourced to Contacted.
 
 Pipeline stages, in order: `sourced → contacted → site_visit → closed → installed → live`.
 - `live` is **derived**, never set by hand: an account is live when at least one

@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { addContact, logCall } from "../actions";
+import { addContact } from "../actions";
+import { ContactItem, Field, TONE } from "@/components/contact-item";
 import { SubmitButton } from "@/components/submit-button";
-import { getContacts, getRecentCalls, type ContactFilter, type ContactRow } from "@/lib/queries";
-import { CALL_OUTCOMES, formatPhone, outcomeLabel, outcomeTone, telHref } from "@/lib/calls";
-import { formatAgo, STAGE_LABEL } from "@/lib/pipeline";
-import type { Stage } from "@/db/schema";
+import { getContacts, getRecentCalls, type ContactFilter } from "@/lib/queries";
+import { CALL_OUTCOMES, outcomeLabel, outcomeTone, outreachKindLabel } from "@/lib/calls";
+import { formatAgo } from "@/lib/pipeline";
 
 type SearchParams = Promise<{ q?: string; status?: string; outcome?: string }>;
 
@@ -15,7 +15,7 @@ export default function ContactsPage({ searchParams }: { searchParams: SearchPar
     <>
       <header className="flex flex-col gap-1">
         <h1 className="font-display text-3xl font-semibold">Contacts</h1>
-        <span className="text-sm text-muted">Everyone you can reach, and who you&apos;ve called</span>
+        <span className="text-sm text-muted">Everyone you can reach, and who you&apos;ve reached out to</span>
       </header>
       <Suspense fallback={<p className="text-muted">Loading contacts…</p>}>
         <ContactsData searchParams={searchParams} />
@@ -24,11 +24,6 @@ export default function ContactsPage({ searchParams }: { searchParams: SearchPar
   );
 }
 
-const TONE = {
-  good: "bg-live-soft text-live",
-  pending: "bg-amber-soft text-[#7A5600]",
-  bad: "bg-quiet-soft text-quiet",
-} as const;
 
 async function ContactsData({ searchParams }: { searchParams: SearchParams }) {
   await connection();
@@ -55,19 +50,19 @@ async function ContactsData({ searchParams }: { searchParams: SearchParams }) {
     <>
       <section className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
         <Stat label="Contacts" value={counts.all} />
-        <Stat label="Not called yet" value={counts.notCalled} />
-        <Stat label="Called" value={counts.called} />
-        <Stat label="Calls today" value={counts.callsToday} />
+        <Stat label="Not contacted yet" value={counts.notCalled} />
+        <Stat label="Reached out" value={counts.called} />
+        <Stat label="Outreach today" value={counts.callsToday} />
       </section>
 
       <section className="flex flex-wrap gap-3 items-center justify-between">
         <div className="flex flex-wrap gap-2 items-center">
           <Link href={href({ status: undefined, outcome: undefined })} className={chip(!filter.status && !filter.outcome)}>All</Link>
           <Link href={href({ status: "not_called", outcome: undefined })} className={chip(filter.status === "not_called")}>
-            Not called yet <span className="ml-1.5 font-mono text-[11px] opacity-70">{counts.notCalled}</span>
+            Not contacted yet <span className="ml-1.5 font-mono text-[11px] opacity-70">{counts.notCalled}</span>
           </Link>
           <Link href={href({ status: "called", outcome: undefined })} className={chip(filter.status === "called" && !filter.outcome)}>
-            Called <span className="ml-1.5 font-mono text-[11px] opacity-70">{counts.called}</span>
+            Reached out <span className="ml-1.5 font-mono text-[11px] opacity-70">{counts.called}</span>
           </Link>
           <Link href={href({ status: "called", outcome: "callback" })} className={chip(filter.outcome === "callback")}>Call back</Link>
           <Link href={href({ status: "called", outcome: "voicemail" })} className={chip(filter.outcome === "voicemail")}>Left voicemail</Link>
@@ -119,15 +114,17 @@ async function ContactsData({ searchParams }: { searchParams: SearchParams }) {
         </section>
 
         <aside className="flex-[1_1_280px] min-w-0 bg-white border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-3">
-          <h2 className="font-display text-[17px] font-semibold">Recent calls</h2>
-          {recent.length === 0 && <p className="text-sm text-muted">No calls logged yet.</p>}
+          <h2 className="font-display text-[17px] font-semibold">Recent outreach</h2>
+          {recent.length === 0 && <p className="text-sm text-muted">Nothing logged yet.</p>}
           {recent.map((r) => (
             <div key={r.id} className="flex flex-col gap-0.5 text-[13px]">
               <div className="flex justify-between gap-2">
                 <b className="font-medium">{r.contactName ?? r.accountName}</b>
                 <span className="text-xs text-muted font-mono">{formatAgo(r.at, now)}</span>
               </div>
-              <span className="text-xs text-muted">{r.accountName}</span>
+              <span className="text-xs text-muted">
+                <Link href={`/accounts/${r.accountId}`} className="text-link hover:underline">{r.accountName}</Link> · {outreachKindLabel(r.kind)}
+              </span>
               {r.outcome && <span className={`self-start text-[11px] px-1.5 py-0.5 rounded ${TONE[outcomeTone(r.outcome) ?? "pending"]}`}>{outcomeLabel(r.outcome)}</span>}
             </div>
           ))}
@@ -137,108 +134,11 @@ async function ContactsData({ searchParams }: { searchParams: SearchParams }) {
   );
 }
 
-function ContactItem({ c, now }: { c: ContactRow; now: Date }) {
-  const tone = outcomeTone(c.calls.lastOutcome);
-  return (
-    <li className="px-4 py-3.5 flex flex-col gap-3">
-      <div className="grid grid-cols-1 md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1fr)_88px] gap-x-6 gap-y-2 items-start">
-        <div className="flex flex-col gap-0.5 min-w-0">
-          <div className="flex items-center gap-2">
-            <b className="text-[15px]">{c.name}</b>
-            {c.isSample && <span className="text-[10px] uppercase tracking-wide text-muted">Sample</span>}
-          </div>
-          <span className="text-[13px] text-muted">
-            {c.role ? `${c.role} · ` : ""}
-            {c.accountName} · {STAGE_LABEL[c.stage as Stage] ?? c.stage}
-          </span>
-        </div>
-
-        <div className="flex flex-col gap-0.5 text-[13px] min-w-0 break-words">
-          {c.phone ? (
-            <a href={telHref(c.phone)} className="text-link hover:underline font-mono">{formatPhone(c.phone)}</a>
-          ) : (
-            <span className="text-muted">No phone</span>
-          )}
-          {c.email ? <a href={`mailto:${c.email}`} className="text-link hover:underline">{c.email}</a> : <span className="text-muted">No email</span>}
-        </div>
-
-        <div className="flex flex-col gap-1 text-[13px] min-w-0">
-          {c.calls.status === "not_called" ? (
-            <span className="self-start text-[11px] px-1.5 py-0.5 rounded bg-[#EEF1F6]">Not called yet</span>
-          ) : (
-            <>
-              <span className={`self-start text-[11px] px-1.5 py-0.5 rounded ${TONE[tone ?? "pending"]}`}>{outcomeLabel(c.calls.lastOutcome)}</span>
-              <span className="text-xs text-muted">
-                {c.calls.count} call{c.calls.count > 1 ? "s" : ""} · last {formatAgo(c.calls.lastAt, now)}
-              </span>
-            </>
-          )}
-        </div>
-
-        {c.phone ? (
-          <a href={telHref(c.phone)} className="h-10 px-4 inline-flex items-center justify-center rounded-md bg-live text-white text-sm font-semibold">
-            Call
-          </a>
-        ) : (
-          <span />
-        )}
-      </div>
-
-      <details className="group">
-        <summary className="cursor-pointer text-[13px] text-link list-none">
-          Log a call{c.history.length > 0 ? ` · history (${c.history.length})` : ""}
-        </summary>
-        <div className="mt-2 flex flex-wrap gap-4">
-          <form action={logCall} className="flex-[2_1_360px] grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-2 items-end">
-            <input type="hidden" name="contactId" value={c.id} />
-            <label className="flex flex-col gap-1 text-xs text-muted">
-              Outcome
-              <select name="outcome" required defaultValue="" className="h-9 rounded-md border border-line bg-white px-2 text-sm text-ink">
-                <option value="" disabled>Choose…</option>
-                {CALL_OUTCOMES.map((o) => (
-                  <option key={o.id} value={o.id}>{o.label}</option>
-                ))}
-              </select>
-            </label>
-            <Field name="nextStep" label="Next step (optional)" />
-            <label className="flex flex-col gap-1 text-xs text-muted col-span-full">
-              Notes
-              <textarea name="notes" rows={2} className="rounded-md border border-line bg-white px-2 py-1.5 text-sm text-ink" />
-            </label>
-            <SubmitButton label="Save call" pendingLabel="Saving…" primary />
-          </form>
-          {c.history.length > 0 && (
-            <ol className="flex-[1_1_240px] flex flex-col gap-2 text-[13px]">
-              {c.history.map((h, i) => (
-                <li key={i} className="flex flex-col">
-                  <span className="text-xs text-muted">
-                    {h.at.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Los_Angeles" })} · {outcomeLabel(h.outcome)}
-                  </span>
-                  <span>{h.summary}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
-      </details>
-    </li>
-  );
-}
-
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="bg-white border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-1.5">
       <span className="text-xs text-muted">{label}</span>
       <span className="font-mono text-[26px] font-medium">{value}</span>
     </div>
-  );
-}
-
-function Field({ name, label, type = "text", required, list }: { name: string; label: string; type?: string; required?: boolean; list?: string }) {
-  return (
-    <label className="flex flex-col gap-1 text-xs text-muted">
-      {label}
-      <input name={name} type={type} required={required} list={list} className="h-9 rounded-md border border-line bg-white px-2 text-sm text-ink" />
-    </label>
   );
 }

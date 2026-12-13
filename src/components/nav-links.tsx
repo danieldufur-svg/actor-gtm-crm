@@ -6,18 +6,26 @@ import { usePathname } from "next/navigation";
 const NAV = [
   { href: "/", label: "Pipeline" },
   { href: "/contacts", label: "Contacts" },
-  { href: "#", label: "Accounts" },
+  { href: "/accounts", label: "Companies" },
   { href: "#", label: "Machines" },
   { href: "#", label: "Deployments" },
   { href: "#", label: "Field log" },
 ];
 
-export function NavLinks() {
-  const path = usePathname();
+/** `static` renders the links with no active highlight (the Suspense fallback). */
+export function NavLinks(props: { static?: boolean }) {
+  return props.static ? <Links path="" /> : <ActiveLinks />;
+}
+
+function ActiveLinks() {
+  return <Links path={usePathname()} />;
+}
+
+function Links({ path }: { path: string }) {
   return (
     <ul className="flex flex-col gap-0.5 text-sm">
       {NAV.map((n) => {
-        const active = n.href !== "#" && (n.href === "/" ? path === "/" : path.startsWith(n.href));
+        const active = !!path && n.href !== "#" && (n.href === "/" ? path === "/" : path.startsWith(n.href));
         return (
           <li key={n.label}>
             <Link

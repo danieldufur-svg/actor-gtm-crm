@@ -6,7 +6,7 @@ import { getDb, schema } from "@/db";
 import { syncPermits } from "@/integrations/permits/sync";
 import { z } from "zod";
 import { nameKey } from "@/lib/business-name";
-import { isCallOutcome, outcomeLabel, stageAfterCall } from "@/lib/calls";
+import { isCallOutcome, isOutreachKind, OUTREACH_KINDS, outcomeLabel, stageAfterCall } from "@/lib/calls";
 import { normalizePhone } from "@/lib/vcard";
 import type { Stage } from "@/db/schema";
 
@@ -35,12 +35,16 @@ export async function syncPermitsNow(): Promise<void> {
 
 const callForm = z.object({
   contactId: z.string().uuid(),
+  kind: z.string().refine(isOutreachKind, "Pick call, email or gift basket").optional().default("call"),
   outcome: z.string().refine(isCallOutcome, "Pick an outcome"),
   notes: z.string().trim().max(2000).optional().default(""),
   nextStep: z.string().trim().max(300).optional().default(""),
 });
 
-/** Log a call against a contact; a first real conversation moves the account to Contacted. */
+/**
+ * Log outreach (call, cold email or gift basket) to a person; hearing back for the first
+ * time moves the account to Contacted.
+ */
 export async function logCall(formData: FormData): Promise<void> {
   const f = callForm.parse(Object.fromEntries(formData));
   const db = await getDb();
@@ -48,20 +52,21 @@ export async function logCall(formData: FormData): Promise<void> {
   if (!contact) throw new Error("Contact not found");
   const [account] = await db.select().from(schema.accounts).where(eq(schema.accounts.id, contact.accountId)).limit(1);
   const outcome = f.outcome as Parameters<typeof stageAfterCall>[1];
+  const kind = OUTREACH_KINDS.find((k) => k.id === f.kind)!;
 
   await db.insert(schema.activities).values({
     accountId: contact.accountId,
     contactId: contact.id,
-    kind: "call",
+    kind: kind.id,
     outcome,
     integration: "manual",
-    summary: f.notes || `${outcomeLabel(outcome)}: ${contact.name}`,
+    summary: f.notes || `${kind.label} · ${outcomeLabel(outcome)}: ${contact.name}`,
   });
   await db
     .update(schema.accounts)
     .set({
       stage: stageAfterCall(account.stage, outcome) as Stage,
-      outreachMedium: account.outreachMedium ?? "cold_call",
+      outreachMedium: account.outreachMedium ?? kind.medium,
       ...(f.nextStep ? { nextStep: f.nextStep } : {}),
       updatedAt: new Date(),
     })
@@ -71,7 +76,8 @@ export async function logCall(formData: FormData): Promise<void> {
 
 const contactForm = z.object({
   name: z.string().trim().min(1, "Name is required").max(200),
-  company: z.string().trim().min(1, "Company is required").max(200),
+  accountId: z.string().uuid().optional(),
+  company: z.string().trim().max(200).optional().default(""),
   role: z.string().trim().max(200).optional().default(""),
   phone: z.string().trim().max(40).optional().default(""),
   email: z.string().trim().max(200).optional().default(""),
@@ -82,8 +88,9 @@ export async function addContact(formData: FormData): Promise<void> {
   const f = contactForm.parse(Object.fromEntries(formData));
   const db = await getDb();
   const accts = await db.select({ id: schema.accounts.id, name: schema.accounts.name }).from(schema.accounts);
-  let accountId = accts.find((a) => nameKey(a.name) === nameKey(f.company))?.id;
+  let accountId = f.accountId && accts.some((a) => a.id === f.accountId) ? f.accountId : accts.find((a) => nameKey(a.name) === nameKey(f.company))?.id;
   if (!accountId) {
+    if (!f.company) throw new Error("Company is required");
     const [a] = await db
       .insert(schema.accounts)
       .values({ name: f.company, stage: "sourced", source: "manual_import", outreachMedium: "cold_call" })

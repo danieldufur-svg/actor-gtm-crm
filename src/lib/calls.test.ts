@@ -2,13 +2,25 @@ import { expect, it } from "vitest";
 import { formatPhone, isCallOutcome, stageAfterCall, summarizeCalls, telHref } from "./calls";
 
 it("summarises a contact's calls", () => {
-  expect(summarizeCalls([])).toEqual({ count: 0, lastAt: null, lastOutcome: null, status: "not_called" });
+  expect(summarizeCalls([])).toMatchObject({ count: 0, status: "not_called", reach: "not_contacted" });
   const s = summarizeCalls([
     { occurredAt: new Date("2026-12-01"), outcome: "no_answer" },
     { occurredAt: new Date("2026-12-09"), outcome: "callback" },
     { occurredAt: new Date("2026-12-05"), outcome: "voicemail" },
   ]);
-  expect(s).toMatchObject({ count: 3, lastOutcome: "callback", status: "called" });
+  expect(s).toMatchObject({ count: 3, lastOutcome: "callback", status: "called", reach: "talked" });
+});
+
+it("tells 'reached out' apart from 'talked' across calls, emails and gift baskets", () => {
+  const tried = summarizeCalls([
+    { occurredAt: new Date("2026-12-01"), outcome: "sent", kind: "gift_basket" },
+    { occurredAt: new Date("2026-12-03"), outcome: "voicemail", kind: "call" },
+  ]);
+  expect(tried).toMatchObject({ reach: "reached_out", lastKind: "call" });
+  const replied = summarizeCalls([{ occurredAt: new Date("2026-12-02"), outcome: "replied", kind: "email" }]);
+  expect(replied.reach).toBe("talked");
+  expect(stageAfterCall("sourced", "replied")).toBe("contacted");
+  expect(stageAfterCall("sourced", "sent")).toBe("sourced");
 });
 
 it("moves Sourced to Contacted only when a person was reached", () => {

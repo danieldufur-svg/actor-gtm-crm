@@ -3,7 +3,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Stage } from "@/db/schema";
 import { effectiveStage, funnelCounts, isQuiet, isStreaming, STAGE_ORDER } from "./pipeline";
-import { summarizeCalls, type CallSummary } from "./calls";
+import { OUTREACH_KIND_IDS, summarizeCalls, type CallSummary, type ReachStatus } from "./calls";
 
 const { accounts, machines, deployments, permits, licenses, syncRuns } = schema;
 
@@ -176,18 +176,19 @@ export type ContactRow = {
   category: string | null;
   isSample: boolean;
   calls: CallSummary;
-  history: { at: Date; outcome: string | null; summary: string }[];
+  history: { at: Date; outcome: string | null; summary: string; kind: string }[];
 };
 
 export type ContactFilter = { q?: string; status?: "not_called" | "called"; outcome?: string };
 
-export async function getContacts(filter: ContactFilter = {}) {
+async function loadContactRows(accountId?: string) {
   const db = await getDb();
   const [rows, callRows] = await Promise.all([
     db
       .select({ c: schema.contacts, accountName: accounts.name, stage: accounts.stage, category: accounts.category, isSample: accounts.isSample })
       .from(schema.contacts)
       .innerJoin(accounts, eq(accounts.id, schema.contacts.accountId))
+      .where(accountId ? eq(schema.contacts.accountId, accountId) : undefined)
       .orderBy(accounts.name, schema.contacts.name),
     db
       .select({
@@ -195,9 +196,14 @@ export async function getContacts(filter: ContactFilter = {}) {
         occurredAt: schema.activities.occurredAt,
         outcome: schema.activities.outcome,
         summary: schema.activities.summary,
+        kind: schema.activities.kind,
       })
       .from(schema.activities)
-      .where(eq(schema.activities.kind, "call"))
+      .where(
+        accountId
+          ? and(inArray(schema.activities.kind, OUTREACH_KIND_IDS), eq(schema.activities.accountId, accountId))
+          : inArray(schema.activities.kind, OUTREACH_KIND_IDS),
+      )
       .orderBy(desc(schema.activities.occurredAt)),
   ]);
 
@@ -218,9 +224,17 @@ export async function getContacts(filter: ContactFilter = {}) {
       category: r.category,
       isSample: r.isSample,
       calls: summarizeCalls(calls),
-      history: calls.slice(0, 5).map((c) => ({ at: c.occurredAt, outcome: c.outcome, summary: c.summary })),
+      history: calls.slice(0, 5).map((c) => ({ at: c.occurredAt, outcome: c.outcome, summary: c.summary, kind: c.kind })),
     };
   });
+  return { all, rows, callRows };
+}
+
+/** Not contacted first, then whoever you reached out to longest ago: a call queue. */
+const queueOrder = (a: ContactRow, b: ContactRow) => (a.calls.lastAt?.getTime() ?? 0) - (b.calls.lastAt?.getTime() ?? 0);
+
+export async function getContacts(filter: ContactFilter = {}) {
+  const { all, rows, callRows } = await loadContactRows();
 
   const q = filter.q?.trim().toLowerCase();
   const list = all.filter(
@@ -229,8 +243,7 @@ export async function getContacts(filter: ContactFilter = {}) {
       (!filter.status || c.calls.status === filter.status) &&
       (!filter.outcome || c.calls.lastOutcome === filter.outcome),
   );
-  // People you haven't called first, then the ones called longest ago.
-  list.sort((a, b) => (a.calls.lastAt?.getTime() ?? 0) - (b.calls.lastAt?.getTime() ?? 0));
+  list.sort(queueOrder);
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -254,13 +267,77 @@ export async function getRecentCalls(limit = 8) {
       at: schema.activities.occurredAt,
       outcome: schema.activities.outcome,
       summary: schema.activities.summary,
+      kind: schema.activities.kind,
       contactName: schema.contacts.name,
+      accountId: accounts.id,
       accountName: accounts.name,
     })
     .from(schema.activities)
     .leftJoin(schema.contacts, eq(schema.contacts.id, schema.activities.contactId))
     .innerJoin(accounts, eq(accounts.id, schema.activities.accountId))
-    .where(eq(schema.activities.kind, "call"))
+    .where(inArray(schema.activities.kind, OUTREACH_KIND_IDS))
     .orderBy(desc(schema.activities.occurredAt))
     .limit(limit);
+}
+
+export function reachCounts(list: { calls: CallSummary }[]): Record<ReachStatus, number> {
+  return {
+    not_contacted: list.filter((c) => c.calls.reach === "not_contacted").length,
+    reached_out: list.filter((c) => c.calls.reach === "reached_out").length,
+    talked: list.filter((c) => c.calls.reach === "talked").length,
+  };
+}
+
+/** One company: its people and whether each has been reached, its timeline and its permits. */
+export async function getAccountDetail(id: string, now = new Date()) {
+  const db = await getDb();
+  const [account] = await db.select().from(accounts).where(eq(accounts.id, id)).limit(1);
+  if (!account) return null;
+  const [{ all }, timeline, permitRows, machs] = await Promise.all([
+    loadContactRows(id),
+    db
+      .select({
+        id: schema.activities.id,
+        at: schema.activities.occurredAt,
+        kind: schema.activities.kind,
+        outcome: schema.activities.outcome,
+        summary: schema.activities.summary,
+        contactName: schema.contacts.name,
+      })
+      .from(schema.activities)
+      .leftJoin(schema.contacts, eq(schema.contacts.id, schema.activities.contactId))
+      .where(eq(schema.activities.accountId, id))
+      .orderBy(desc(schema.activities.occurredAt))
+      .limit(25),
+    db.select().from(permits).where(eq(permits.accountId, id)).orderBy(desc(permits.score)).limit(10),
+    db.select().from(machines).where(eq(machines.accountId, id)),
+  ]);
+  const deps = machs.length
+    ? await db.select().from(deployments).where(inArray(deployments.machineId, machs.map((m) => m.id)))
+    : [];
+  const contactList = [...all].sort(queueOrder);
+  return {
+    account: { ...account, stage: effectiveStage(account.stage, deps, now) },
+    contacts: contactList,
+    reach: reachCounts(contactList),
+    timeline,
+    permits: permitRows,
+    machines: machs.map((m) => ({ ...m, deployment: deps.find((d) => d.machineId === m.id) ?? null })),
+  };
+}
+
+/** Company list with how many of each company's people you have reached. */
+export async function getAccounts(q?: string) {
+  const db = await getDb();
+  const [accts, { all }] = await Promise.all([db.select().from(accounts).orderBy(accounts.name), loadContactRows()]);
+  const byAccount = new Map<string, ContactRow[]>();
+  for (const c of all) byAccount.set(c.accountId, [...(byAccount.get(c.accountId) ?? []), c]);
+  const needle = q?.trim().toLowerCase();
+  return accts
+    .filter((a) => !needle || [a.name, a.city ?? ""].some((v) => v.toLowerCase().includes(needle)))
+    .map((a) => {
+      const people = byAccount.get(a.id) ?? [];
+      const lastAt = people.reduce<Date | null>((m, c) => (c.calls.lastAt && (!m || c.calls.lastAt > m) ? c.calls.lastAt : m), null);
+      return { ...a, contactCount: people.length, reach: reachCounts(people), lastTouch: lastAt };
+    });
 }

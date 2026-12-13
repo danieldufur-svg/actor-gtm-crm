@@ -32,6 +32,8 @@ Set `DATABASE_URL` (Supabase Postgres) to use a hosted database instead.
 | CSLB license lists: enrich accounts, optional heavy-class leads | done (file import) |
 | Prospect categories (Warehouses) + medium of contact (cold email, cold call, gift basket), with pipeline filters | done |
 | Contacts page: phone/email, click-to-call, call log with outcomes + notes, "not called yet" / "called" / "call back" filters | done |
+| Company pages: everyone at a company with reached / talked / not-contacted status, add people there, activity + permits; Companies list with reach progress | done |
+| Outreach log covers calls, cold emails and gift baskets | done |
 | Password gate for the whole app (`APP_PASSWORD`) | done (prototype-grade) |
 | Phone contacts via vCard export: business contacts only, personal ones skipped | done (file import) |
 | Telematics heartbeat | mock |

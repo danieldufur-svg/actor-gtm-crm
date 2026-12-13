@@ -1,4 +1,15 @@
-/** Call outcomes for the call log. Add one here and it shows up in the form and filters. */
+/** Ways you reach out to a person. Each is stored as an activity of that kind. */
+export const OUTREACH_KINDS = [
+  { id: "call", label: "Call", medium: "cold_call" },
+  { id: "email", label: "Cold email", medium: "cold_email" },
+  { id: "gift_basket", label: "Gift basket", medium: "gift_basket" },
+] as const;
+export type OutreachKind = (typeof OUTREACH_KINDS)[number]["id"];
+export const OUTREACH_KIND_IDS = OUTREACH_KINDS.map((k) => k.id) as OutreachKind[];
+export const isOutreachKind = (v: unknown): v is OutreachKind => OUTREACH_KINDS.some((k) => k.id === v);
+export const outreachKindLabel = (id?: string | null) => OUTREACH_KINDS.find((k) => k.id === id)?.label ?? null;
+
+/** Outreach outcomes. Add one here and it shows up in the form and filters. */
 export const CALL_OUTCOMES = [
   { id: "connected", label: "Connected", tone: "good" },
   { id: "meeting_booked", label: "Meeting booked", tone: "good" },
@@ -7,7 +18,12 @@ export const CALL_OUTCOMES = [
   { id: "no_answer", label: "No answer", tone: "pending" },
   { id: "not_interested", label: "Not interested", tone: "bad" },
   { id: "wrong_number", label: "Wrong number", tone: "bad" },
+  { id: "sent", label: "Sent / delivered", tone: "pending" },
+  { id: "replied", label: "Replied", tone: "good" },
 ] as const;
+
+/** Outcomes that mean you actually heard back from the person. */
+const TALKED = new Set(["connected", "meeting_booked", "callback", "not_interested", "replied"]);
 
 export type CallOutcome = (typeof CALL_OUTCOMES)[number]["id"];
 export type CallTone = (typeof CALL_OUTCOMES)[number]["tone"];
@@ -18,19 +34,43 @@ export const outcomeTone = (id?: string | null): CallTone | null => CALL_OUTCOME
 
 export type CallStatus = "not_called" | "called";
 
-export type CallSummary = { count: number; lastAt: Date | null; lastOutcome: string | null; status: CallStatus };
+/** not_contacted: nothing logged · reached_out: tried, no answer yet · talked: they responded */
+export type ReachStatus = "not_contacted" | "reached_out" | "talked";
 
-/** Roll a contact's call activities up into what the contacts list shows. */
-export function summarizeCalls(calls: { occurredAt: Date; outcome: string | null }[]): CallSummary {
-  if (calls.length === 0) return { count: 0, lastAt: null, lastOutcome: null, status: "not_called" };
+export const REACH_LABEL: Record<ReachStatus, string> = {
+  not_contacted: "Not contacted yet",
+  reached_out: "Reached out, no reply",
+  talked: "Talked",
+};
+
+export type CallSummary = {
+  count: number;
+  lastAt: Date | null;
+  lastOutcome: string | null;
+  lastKind: string | null;
+  status: CallStatus;
+  reach: ReachStatus;
+};
+
+/** Roll a contact's outreach (calls, emails, gift baskets) up into what the lists show. */
+export function summarizeCalls(calls: { occurredAt: Date; outcome: string | null; kind?: string | null }[]): CallSummary {
+  if (calls.length === 0)
+    return { count: 0, lastAt: null, lastOutcome: null, lastKind: null, status: "not_called", reach: "not_contacted" };
   const last = calls.reduce((a, b) => (b.occurredAt > a.occurredAt ? b : a));
-  return { count: calls.length, lastAt: last.occurredAt, lastOutcome: last.outcome, status: "called" };
+  const talked = calls.some((c) => c.outcome && TALKED.has(c.outcome));
+  return {
+    count: calls.length,
+    lastAt: last.occurredAt,
+    lastOutcome: last.outcome,
+    lastKind: last.kind ?? "call",
+    status: "called",
+    reach: talked ? "talked" : "reached_out",
+  };
 }
 
 /** Pipeline effect of a logged call: a first real conversation moves Sourced → Contacted. */
 export function stageAfterCall(stage: string, outcome: CallOutcome): string {
-  const reached = outcome === "connected" || outcome === "meeting_booked" || outcome === "callback" || outcome === "not_interested";
-  return stage === "sourced" && reached ? "contacted" : stage;
+  return stage === "sourced" && TALKED.has(outcome) ? "contacted" : stage;
 }
 
 /** Digits for a tel: link. */

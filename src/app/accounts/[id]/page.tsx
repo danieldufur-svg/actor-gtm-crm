@@ -1,0 +1,185 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { addContact } from "@/app/actions";
+import { ContactItem, Field, TONE } from "@/components/contact-item";
+import { SubmitButton } from "@/components/submit-button";
+import { getAccountDetail } from "@/lib/queries";
+import { outcomeLabel, outcomeTone, REACH_LABEL } from "@/lib/calls";
+import { categoryLabel, mediumLabel } from "@/lib/outreach";
+import { formatAgo, isQuiet, isStreaming, STAGE_LABEL } from "@/lib/pipeline";
+
+type Params = Promise<{ id: string }>;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export default function AccountPage({ params }: { params: Params }) {
+  return (
+    <Suspense fallback={<p className="text-muted">Loading company…</p>}>
+      <AccountData params={params} />
+    </Suspense>
+  );
+}
+
+const KIND_LABEL: Record<string, string> = {
+  call: "Call",
+  email: "Cold email",
+  gift_basket: "Gift basket",
+  sms: "Text",
+  site_visit: "Site visit",
+  walk_up: "Walk-up",
+  agreement: "Agreement",
+  install: "Install",
+  note: "Note",
+  system: "System",
+};
+
+async function AccountData({ params }: { params: Params }) {
+  await connection();
+  const { id } = await params;
+  if (!UUID.test(id)) notFound();
+  const now = new Date();
+  const d = await getAccountDetail(id, now);
+  if (!d) notFound();
+  const a = d.account;
+  const total = d.contacts.length;
+
+  return (
+    <>
+      <nav className="text-[13px] text-muted">
+        <Link href="/" className="text-link hover:underline">Pipeline</Link> /{" "}
+        <Link href="/accounts" className="text-link hover:underline">Companies</Link> / {a.name}
+      </nav>
+
+      <header className="bg-white border border-line rounded-xl px-6 py-5 flex flex-wrap gap-5 justify-between items-start">
+        <div className="flex flex-col gap-2.5 min-w-0">
+          <div className="flex flex-wrap gap-3 items-center">
+            <h1 className="font-display text-3xl font-semibold">{a.name}</h1>
+            <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${a.stage === "live" ? "bg-live-soft text-live" : "bg-[#EEF1F6]"}`}>
+              {STAGE_LABEL[a.stage]}
+            </span>
+            {a.isSample && <span className="text-[10px] uppercase tracking-wide text-muted">Sample</span>}
+          </div>
+          <div className="flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-muted">
+            {categoryLabel(a.category) && <span>{categoryLabel(a.category)}</span>}
+            <span className="capitalize">{a.type.replace("_", " ")}</span>
+            {a.city && <span>{a.city}</span>}
+            {mediumLabel(a.outreachMedium) && <span>Outreach: {mediumLabel(a.outreachMedium)}</span>}
+            {a.licenseNumber && <span>CSLB {a.licenseNumber}{a.licenseClasses ? ` · ${a.licenseClasses}` : ""}</span>}
+            {a.score !== null && <span>Score {a.score}</span>}
+          </div>
+          {a.nextStep && <span className="text-sm">Next: {a.nextStep}</span>}
+        </div>
+      </header>
+
+      <section className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3" aria-label="Who you've reached">
+        <Stat label="People here" value={total} />
+        <Stat label={REACH_LABEL.not_contacted} value={d.reach.not_contacted} />
+        <Stat label={REACH_LABEL.reached_out} value={d.reach.reached_out} />
+        <Stat label={REACH_LABEL.talked} value={d.reach.talked} accent />
+      </section>
+
+      <div className="flex flex-wrap gap-4 items-start">
+        <section className="flex-[3_1_640px] min-w-0 flex flex-col gap-3">
+          <div className="bg-white border border-line rounded-[10px] overflow-hidden">
+            <div className="flex flex-wrap justify-between items-center gap-2 px-4 py-3.5 border-b border-line">
+              <h2 className="font-display text-[17px] font-semibold">People at {a.name}</h2>
+              {total > 0 && (
+                <span className="text-xs text-muted">
+                  Reached {total - d.reach.not_contacted} of {total}
+                </span>
+              )}
+            </div>
+            {total === 0 ? (
+              <p className="p-4 text-sm text-muted">No one added here yet. Add the first person below.</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {d.contacts.map((c) => (
+                  <ContactItem key={c.id} c={c} now={now} showCompany={false} />
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <details className="bg-white border border-line rounded-[10px] px-4 py-3 group" open={total === 0}>
+            <summary className="cursor-pointer text-sm font-semibold list-none flex items-center gap-2">
+              <span className="text-lg leading-none group-open:rotate-45 transition-transform">+</span> Add someone at {a.name}
+            </summary>
+            <form action={addContact} className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3 items-end">
+              <input type="hidden" name="accountId" value={a.id} />
+              <Field name="name" label="Name" required />
+              <Field name="role" label="Role" />
+              <Field name="phone" label="Phone" type="tel" />
+              <Field name="email" label="Email" type="email" />
+              <SubmitButton label="Save contact" pendingLabel="Saving…" primary />
+            </form>
+          </details>
+        </section>
+
+        <aside className="flex-[1_1_300px] min-w-0 flex flex-col gap-4">
+          <section className="bg-white border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-3">
+            <h2 className="font-display text-[17px] font-semibold">Activity</h2>
+            {d.timeline.length === 0 && <p className="text-sm text-muted">Nothing yet.</p>}
+            {d.timeline.map((t) => (
+              <div key={t.id} className="flex flex-col gap-0.5 text-[13px]">
+                <div className="flex justify-between gap-2">
+                  <b className="font-medium">
+                    {KIND_LABEL[t.kind] ?? t.kind}
+                    {t.contactName ? ` · ${t.contactName}` : ""}
+                  </b>
+                  <span className="text-xs text-muted font-mono shrink-0">{formatAgo(t.at, now)}</span>
+                </div>
+                {t.outcome && (
+                  <span className={`self-start text-[11px] px-1.5 py-0.5 rounded ${TONE[outcomeTone(t.outcome) ?? "pending"]}`}>{outcomeLabel(t.outcome)}</span>
+                )}
+                <span className="text-muted">{t.summary}</span>
+              </div>
+            ))}
+          </section>
+
+          {d.machines.length > 0 && (
+            <section className="bg-white border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-2.5">
+              <h2 className="font-display text-[17px] font-semibold">Machines</h2>
+              {d.machines.map((m) => {
+                const dep = m.deployment;
+                const status = !dep ? "Not instrumented" : isStreaming(dep, now) ? "Streaming" : isQuiet(dep, now) ? "Quiet" : "Awaiting data";
+                const color = !dep ? "text-muted" : isStreaming(dep, now) ? "text-live" : isQuiet(dep, now) ? "text-quiet" : "text-[#7A5600]";
+                return (
+                  <div key={m.id} className="flex justify-between gap-2 text-[13px]">
+                    <span>{m.make} {m.model}</span>
+                    <span className={color}>● {status}</span>
+                  </div>
+                );
+              })}
+            </section>
+          )}
+
+          {d.permits.length > 0 && (
+            <section className="bg-white border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-2.5">
+              <h2 className="font-display text-[17px] font-semibold">Permits</h2>
+              {d.permits.map((p) => (
+                <div key={p.id} className="flex flex-col text-[13px]">
+                  <span>
+                    <span className="font-mono text-xs mr-1.5">{p.score}</span>
+                    {p.address}, {p.city}
+                  </span>
+                  <span className="text-xs text-muted line-clamp-2">{p.description}</span>
+                </div>
+              ))}
+            </section>
+          )}
+        </aside>
+      </div>
+    </>
+  );
+}
+
+function Stat({ label, value, accent }: { label: string; value: number; accent?: boolean }) {
+  return (
+    <div className="bg-white border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-1.5">
+      <span className="text-xs text-muted">{label}</span>
+      <span className={`font-mono text-[26px] font-medium ${accent ? "text-live" : ""}`}>{value}</span>
+    </div>
+  );
+}
+

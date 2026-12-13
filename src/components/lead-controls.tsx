@@ -120,6 +120,7 @@ export function NewLeadButton() {
               <option value="manual_import">Added by me</option>
               <option value="website_demo">Website demo request</option>
               <option value="instagram_ad">Instagram ad response</option>
+              <option value="enr_ad">ENR ad</option>
               <option value="walk_up">Walk-up / jobsite</option>
               <option value="referral">Referral</option>
               <option value="dealer_network">Dealer network</option>

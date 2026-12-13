@@ -4,7 +4,7 @@ import Link from "next/link";
 import { getPipeline, type PipelineFilter } from "@/lib/queries";
 import { CONTACT_MEDIUMS, PROSPECT_CATEGORIES } from "@/lib/outreach";
 import { conversion, formatAgo, STAGE_ORDER } from "@/lib/pipeline";
-import { syncPermitsNow } from "./actions";
+import { syncPermitsNow } from "@/app/actions";
 import { SyncButton } from "@/components/sync-button";
 import { PipelineBoard } from "@/components/pipeline-board";
 import { NewLeadButton } from "@/components/lead-controls";
@@ -15,6 +15,7 @@ type SearchParams = Promise<{ category?: string; medium?: string; source?: strin
 const CHANNELS = [
   { id: "website_demo", label: "Website demo" },
   { id: "instagram_ad", label: "Instagram ad" },
+  { id: "enr_ad", label: "ENR ads" },
   { id: "job_posting", label: "Job openings" },
   { id: "permit", label: "Permits" },
   { id: "cslb", label: "CSLB" },

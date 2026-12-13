@@ -38,6 +38,8 @@ Set `DATABASE_URL` (Supabase Postgres) to use a hosted database instead.
 | Outreach log covers calls, cold emails and gift baskets | done |
 | Pipeline board: drag-and-drop or "Move to" between sales stages (Installed/Live stay automatic), 14-day quiet flags, machines per deal and per column | done |
 | + New lead (company + contact in one step), Hot/Warm/Cold, Qualified checkbox, comments, with filters | done |
+| Inbound: website demo requests and Instagram ad responses (spreadsheet upload, reads Meta exports as-is) | done |
+| Inbound: ENR ads → prototype landing page at /lp/enr with UTM campaign tracking → Hot lead | done (mock page) |
 | Password gate for the whole app (`APP_PASSWORD`) | done (prototype-grade) |
 | Phone contacts via vCard export: business contacts only, personal ones skipped | done (file import) |
 | Telematics heartbeat | mock |

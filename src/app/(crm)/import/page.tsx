@@ -1,5 +1,8 @@
 import { ImportForm } from "./import-form";
+import Link from "next/link";
 import { INBOUND_CHANNELS } from "@/lib/inbound";
+
+const ENR_LINK = "/lp/enr?utm_source=enr&utm_medium=display&utm_campaign=dec-newsletter&utm_content=excavator-video";
 
 export default function ImportPage() {
   return (
@@ -53,6 +56,29 @@ export default function ImportPage() {
           <ImportForm channel={c.id} label={`Import ${c.short.toLowerCase()} leads`} />
         </section>
       ))}
+
+      <section className="bg-white border border-line rounded-[10px] px-5 py-4 flex flex-col gap-3 max-w-[860px]">
+        <div className="flex flex-wrap justify-between gap-2 items-baseline">
+          <h3 className="font-display text-[17px] font-semibold">ENR ads → landing page</h3>
+          <span className="text-xs text-muted">Arrives <b className="text-ink">Hot</b> · no upload needed</span>
+        </div>
+        <p className="text-[13px] text-muted">
+          Ads on enr.com (Engineering News-Record) link to a landing page. Each demo request on it becomes a lead
+          straight away, with the person as a contact, their message as a comment, and the campaign and ad it came from
+          on the timeline. The ad link carries those tags:
+        </p>
+        <code className="text-[12px] bg-ground rounded px-2 py-1.5 break-all">{ENR_LINK}</code>
+        <div className="flex flex-wrap gap-3 items-center">
+          <Link href={ENR_LINK} className="h-10 px-4 inline-flex items-center rounded-md bg-ink text-white text-sm font-semibold">
+            Open the landing page
+          </Link>
+          <Link href="/?source=enr_ad" className="text-link hover:underline text-sm">See ENR leads on the pipeline →</Link>
+        </div>
+        <p className="text-xs text-[#7A5600] bg-amber-soft rounded px-2 py-1.5">
+          Prototype: the page sits behind the app password and is labelled as not affiliated with Actor. Going live means
+          Actor hosting it on its own domain and buying the ENR placement.
+        </p>
+      </section>
     </>
   );
 }

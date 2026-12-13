@@ -43,6 +43,13 @@
       "when": 1797193607252,
       "tag": "0005_conscious_gamora",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797193889262,
+      "tag": "0006_daily_beyonder",
+      "breakpoints": true
     }
   ]
 }

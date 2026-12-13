@@ -160,12 +160,14 @@ export async function getIntegrationStatus(): Promise<IntegrationStatus[]> {
   const db = await getDb();
   const lastRun = async (integration: string) =>
     (await db.select().from(syncRuns).where(eq(syncRuns.integration, integration)).orderBy(desc(syncRuns.startedAt)).limit(1))[0];
-  const [permitsRun, cslbRun, phoneRun, webRun, igRun, [{ n: licenseCount }], [{ n: permitCount }]] = await Promise.all([
+  const [permitsRun, cslbRun, phoneRun, webRun, igRun, enrRun, [{ n: enrLeads }], [{ n: licenseCount }], [{ n: permitCount }]] = await Promise.all([
     lastRun("permits"),
     lastRun("cslb"),
     lastRun("phone"),
     lastRun("website_demo"),
     lastRun("instagram_ad"),
+    lastRun("enr_ad"),
+    db.select({ n: sql<number>`count(*)::int` }).from(accounts).where(eq(accounts.source, "enr_ad")),
     db.select({ n: sql<number>`count(*)::int` }).from(licenses),
     db.select({ n: sql<number>`count(*)::int` }).from(permits).where(and(eq(permits.tier, "lead"))),
   ]);
@@ -193,6 +195,11 @@ export async function getIntegrationStatus(): Promise<IntegrationStatus[]> {
       name: "Instagram ad responses",
       status: igRun ? "live" : "planned",
       detail: igRun ? `${igRun.stats.created ?? 0} new · ${time(igRun.finishedAt)}` : "Meta leads export",
+    },
+    {
+      name: "ENR ads → landing page",
+      status: "mock",
+      detail: enrRun ? `${enrLeads} leads · last ${time(enrRun.finishedAt)}` : "prototype page ready",
     },
     {
       name: "Phone contacts",

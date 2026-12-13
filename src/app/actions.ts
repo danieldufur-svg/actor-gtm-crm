@@ -260,7 +260,7 @@ const leadForm = z.object({
   category: z.string().optional().default(""),
   medium: z.string().optional().default(""),
   comment: z.string().trim().max(4000).optional().default(""),
-  source: z.enum(["manual_import", "website_demo", "instagram_ad", "walk_up", "referral", "dealer_network"]).optional().default("manual_import"),
+  source: z.enum(["manual_import", "website_demo", "instagram_ad", "enr_ad", "walk_up", "referral", "dealer_network"]).optional().default("manual_import"),
 });
 
 /** "+ New lead": a company and the person to reach there, in one step. */
@@ -310,4 +310,44 @@ export async function createLead(_prev: NewLeadResult, formData: FormData): Prom
     accountId: account.id,
     message: created ? `${f.company} added to Sourced${f.contact ? ` with ${f.contact}` : ""}` : `${account.name} was already here: ${f.contact ? `added ${f.contact} and ` : ""}updated it`,
   };
+}
+
+export type LandingFormState = { status: "idle" } | { status: "error"; message: string } | { status: "done"; name: string };
+
+const landingForm = z.object({
+  name: z.string().trim().max(200).default(""),
+  company: z.string().trim().max(200).optional().default(""),
+  role: z.string().trim().max(200).optional().default(""),
+  email: z.string().trim().max(200).optional().default(""),
+  phone: z.string().trim().max(40).optional().default(""),
+  fleet: z.string().trim().max(10).optional().default(""),
+  message: z.string().trim().max(2000).optional().default(""),
+  utm_source: z.string().max(100).optional().default(""),
+  utm_medium: z.string().max(100).optional().default(""),
+  utm_campaign: z.string().max(100).optional().default(""),
+  utm_content: z.string().max(100).optional().default(""),
+  website: z.string().optional().default(""), // honeypot: people never fill it, bots do
+});
+
+/** The ENR ad landing page's demo-request form. */
+export async function submitEnrLanding(_prev: LandingFormState, formData: FormData): Promise<LandingFormState> {
+  const parsed = landingForm.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { status: "error", message: "Please check the form and try again." };
+  const f = parsed.data;
+  if (f.website) return { status: "done", name: f.name }; // quietly drop bot submissions
+  const fleet = Number.parseInt(f.fleet, 10);
+  const { submitLandingLead } = await import("@/integrations/landing/submit");
+  const res = await submitLandingLead(await getDb(), {
+    name: f.name,
+    company: f.company,
+    role: f.role,
+    email: f.email,
+    phone: f.phone,
+    fleetSize: Number.isFinite(fleet) ? fleet : undefined,
+    message: f.message,
+    utm: { source: f.utm_source || "enr", medium: f.utm_medium, campaign: f.utm_campaign, content: f.utm_content },
+  });
+  if (!res.ok) return { status: "error", message: res.error };
+  refresh();
+  return { status: "done", name: f.name };
 }

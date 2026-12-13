@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { addContact } from "../actions";
+import { addContact } from "@/app/actions";
 import { ContactItem, Field, TONE } from "@/components/contact-item";
 import { SubmitButton } from "@/components/submit-button";
 import { getContacts, getRecentCalls, type ContactFilter } from "@/lib/queries";

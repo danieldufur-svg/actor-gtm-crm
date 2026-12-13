@@ -41,6 +41,7 @@ export const leadSource = pgEnum("lead_source", [
   "job_posting",
   "website_demo",
   "instagram_ad",
+  "enr_ad",
 ]);
 
 export const channel = pgEnum("channel", ["email", "sms", "phone", "in_person"]);

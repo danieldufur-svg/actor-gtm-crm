@@ -14,7 +14,8 @@
     "import:leads": "tsx scripts/import-leads.mts",
     "sync:permits": "tsx scripts/sync-permits.mts",
     "import:cslb": "tsx scripts/import-cslb.mts",
-    "import:vcf": "tsx scripts/import-vcf.mts"
+    "import:vcf": "tsx scripts/import-vcf.mts",
+    "import:jobs": "tsx scripts/import-jobs.mts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",

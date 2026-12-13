@@ -38,6 +38,7 @@ export const leadSource = pgEnum("lead_source", [
   "referral",
   "fleet_rental",
   "manual_import",
+  "job_posting",
 ]);
 
 export const channel = pgEnum("channel", ["email", "sms", "phone", "in_person"]);
@@ -45,6 +46,7 @@ export const channel = pgEnum("channel", ["email", "sms", "phone", "in_person"])
 export const activityKind = pgEnum("activity_kind", [
   "email",
   "gift_basket",
+  "job_application",
   "sms",
   "call",
   "site_visit",
@@ -156,6 +158,26 @@ export const permits = pgTable(
     ...timestamps,
   },
   (t) => [uniqueIndex("permits_source_number").on(t.source, t.permitNumber), index("permits_score").on(t.score)],
+);
+
+/** A job ad that signals a company needs equipment help (see src/lib/job-postings.ts). */
+export const jobPostings = pgTable(
+  "job_postings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => accounts.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    type: text("type").notNull(), // operator | gc
+    city: text("city"),
+    url: text("url"),
+    board: text("board"), // indeed | linkedin | craigslist | company site | other
+    postedOn: date("posted_on"),
+    notes: text("notes"),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("job_postings_account_title").on(t.accountId, t.title)],
 );
 
 /** CSLB license list rows (public business records). */

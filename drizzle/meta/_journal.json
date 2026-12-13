@@ -22,6 +22,13 @@
       "when": 1797056861653,
       "tag": "0002_faithful_gargoyle",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797131883634,
+      "tag": "0003_noisy_bloodscream",
+      "breakpoints": true
     }
   ]
 }

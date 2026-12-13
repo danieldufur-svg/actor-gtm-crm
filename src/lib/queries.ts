@@ -33,7 +33,7 @@ export type MachineHealth = {
   quiet: boolean;
 };
 
-export type PipelineFilter = { category?: string; medium?: string };
+export type PipelineFilter = { category?: string; medium?: string; source?: string };
 
 export async function getPipeline(now = new Date(), filter: PipelineFilter = {}) {
   const db = await getDb();
@@ -81,10 +81,13 @@ export async function getPipeline(now = new Date(), filter: PipelineFilter = {})
   });
 
   const mediumCounts = Object.fromEntries(
-    ["cold_email", "cold_call", "gift_basket"].map((m) => [m, allCards.filter((c) => c.outreachMedium === m).length]),
+    ["cold_email", "cold_call", "gift_basket", "job_application"].map((m) => [m, allCards.filter((c) => c.outreachMedium === m).length]),
   ) as Record<string, number>;
   const cards = allCards.filter(
-    (c) => (!filter.category || c.category === filter.category) && (!filter.medium || c.outreachMedium === filter.medium),
+    (c) =>
+      (!filter.category || c.category === filter.category) &&
+      (!filter.medium || c.outreachMedium === filter.medium) &&
+      (!filter.source || c.source === filter.source),
   );
 
   const byStage = Object.fromEntries(
@@ -340,4 +343,31 @@ export async function getAccounts(q?: string) {
       const lastAt = people.reduce<Date | null>((m, c) => (c.calls.lastAt && (!m || c.calls.lastAt > m) ? c.calls.lastAt : m), null);
       return { ...a, contactCount: people.length, reach: reachCounts(people), lastTouch: lastAt };
     });
+}
+
+/** Job openings with each company's outreach status, newest first. */
+export async function getJobPostings(type?: string) {
+  const db = await getDb();
+  const [posts, { all }] = await Promise.all([
+    db
+      .select({ p: schema.jobPostings, accountName: accounts.name, stage: accounts.stage })
+      .from(schema.jobPostings)
+      .innerJoin(accounts, eq(accounts.id, schema.jobPostings.accountId))
+      .where(type ? eq(schema.jobPostings.type, type) : undefined)
+      .orderBy(desc(schema.jobPostings.createdAt)),
+    loadContactRows(),
+  ]);
+  const people = new Map<string, ContactRow[]>();
+  for (const c of all) people.set(c.accountId, [...(people.get(c.accountId) ?? []), c]);
+  const counts = await db
+    .select({ type: schema.jobPostings.type, n: sql<number>`count(*)::int` })
+    .from(schema.jobPostings)
+    .groupBy(schema.jobPostings.type);
+  return {
+    postings: posts.map((r) => {
+      const ps = people.get(r.p.accountId) ?? [];
+      return { ...r.p, accountName: r.accountName, stage: r.stage, contactCount: ps.length, reach: reachCounts(ps) };
+    }),
+    counts: Object.fromEntries(counts.map((c) => [c.type, c.n])) as Record<string, number>,
+  };
 }

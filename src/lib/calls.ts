@@ -3,6 +3,7 @@ export const OUTREACH_KINDS = [
   { id: "call", label: "Call", medium: "cold_call" },
   { id: "email", label: "Cold email", medium: "cold_email" },
   { id: "gift_basket", label: "Gift basket", medium: "gift_basket" },
+  { id: "job_application", label: "Via job posting", medium: "job_application" },
 ] as const;
 export type OutreachKind = (typeof OUTREACH_KINDS)[number]["id"];
 export const OUTREACH_KIND_IDS = OUTREACH_KINDS.map((k) => k.id) as OutreachKind[];

@@ -7,6 +7,7 @@ const NAV = [
   { href: "/", label: "Pipeline" },
   { href: "/contacts", label: "Contacts" },
   { href: "/accounts", label: "Companies" },
+  { href: "/jobs", label: "Job openings" },
   { href: "#", label: "Machines" },
   { href: "#", label: "Deployments" },
   { href: "#", label: "Field log" },

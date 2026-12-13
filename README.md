@@ -16,6 +16,7 @@ npm run import:leads -- path/to/your-leads.csv   # add --dry-run to preview
 npm run sync:permits    # pull + score SF and San José permits (PERMITS_MODE=mock to replay offline)
 npm run import:cslb -- list.xlsx --as-leads      # CSLB list by class + county
 npm run import:vcf -- contacts.vcf --dry-run     # business contacts from your phone
+npm run import:jobs -- openings.csv --dry-run    # job openings you collected while searching
 npm run dev             # http://localhost:3000
 ```
 
@@ -33,6 +34,7 @@ Set `DATABASE_URL` (Supabase Postgres) to use a hosted database instead.
 | Prospect categories (Warehouses) + medium of contact (cold email, cold call, gift basket), with pipeline filters | done |
 | Contacts page: phone/email, click-to-call, call log with outcomes + notes, "not called yet" / "called" / "call back" filters | done |
 | Company pages: everyone at a company with reached / talked / not-contacted status, add people there, activity + permits; Companies list with reach progress | done |
+| Job-opening outreach channel (Bay Area): operator and GC openings become leads, typed from the title; "via job posting" outreach; Lead channel filter | done (manual + CSV) |
 | Outreach log covers calls, cold emails and gift baskets | done |
 | Password gate for the whole app (`APP_PASSWORD`) | done (prototype-grade) |
 | Phone contacts via vCard export: business contacts only, personal ones skipped | done (file import) |

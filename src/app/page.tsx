@@ -7,7 +7,14 @@ import { conversion, formatAgo, STAGE_LABEL, STAGE_ORDER } from "@/lib/pipeline"
 import { syncPermitsNow } from "./actions";
 import { SyncButton } from "@/components/sync-button";
 
-type SearchParams = Promise<{ category?: string; medium?: string }>;
+type SearchParams = Promise<{ category?: string; medium?: string; source?: string }>;
+
+const CHANNELS = [
+  { id: "job_posting", label: "Job openings" },
+  { id: "permit", label: "Permits" },
+  { id: "cslb", label: "CSLB" },
+  { id: "manual_import", label: "Imports & phone" },
+];
 
 export default function PipelinePage({ searchParams }: { searchParams: SearchParams }) {
   return (
@@ -31,6 +38,7 @@ async function PipelineData({ searchParams }: { searchParams: SearchParams }) {
   const filter: PipelineFilter = {
     category: PROSPECT_CATEGORIES.some((c) => c.id === sp.category) ? sp.category : undefined,
     medium: CONTACT_MEDIUMS.some((m) => m.id === sp.medium) ? sp.medium : undefined,
+    source: CHANNELS.some((c) => c.id === sp.source) ? sp.source : undefined,
   };
   const now = new Date();
   const p = await getPipeline(now, filter);
@@ -210,6 +218,7 @@ const SOURCE_LABEL: Record<string, string> = {
   referral: "Referral",
   fleet_rental: "Fleet renter",
   manual_import: "Import",
+  job_posting: "Job opening",
 };
 
 function Card({ c }: { c: PipelineCard }) {
@@ -248,6 +257,7 @@ function FilterBar({ filter, mediumCounts }: { filter: PipelineFilter; mediumCou
     const q = new URLSearchParams();
     if (next.category) q.set("category", next.category);
     if (next.medium) q.set("medium", next.medium);
+    if (next.source) q.set("source", next.source);
     const s = q.toString();
     return s ? `/?${s}` : "/";
   };
@@ -255,6 +265,15 @@ function FilterBar({ filter, mediumCounts }: { filter: PipelineFilter; mediumCou
     `px-3 h-8 inline-flex items-center rounded-full border text-[13px] ${active ? "bg-ink text-white border-ink" : "bg-white border-line hover:bg-ground"}`;
   return (
     <section className="flex flex-wrap gap-x-8 gap-y-3" aria-label="Pipeline filters">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold tracking-[.06em] uppercase text-muted mr-1">Lead channel</span>
+        <Link href={href({ ...filter, source: undefined })} className={chip(!filter.source)}>All</Link>
+        {CHANNELS.map((c) => (
+          <Link key={c.id} href={href({ ...filter, source: c.id })} className={chip(filter.source === c.id)}>
+            {c.label}
+          </Link>
+        ))}
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-semibold tracking-[.06em] uppercase text-muted mr-1">Prospect category</span>
         <Link href={href({ ...filter, category: undefined })} className={chip(!filter.category)}>All</Link>

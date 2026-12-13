@@ -15,6 +15,10 @@ heavy equipment (excavators, wheel loaders). The CRM tracks every deployment
 - **Deployment**: an Actor hardware unit installed on a machine. `lastHeartbeatAt`
   comes from the telematics feed (AEMP / ISO 15143-3 shaped; mocked for now).
 - **Activity**: any touch: email, sms, call, site visit, walk-up, install, note.
+- **Job opening**: a posting for an equipment operator ("Operator position opening") or a
+  superintendent/PM ("GC position opening"); it creates or attaches to an account with source
+  `job_posting`. Types and the title classifier live in `src/lib/job-postings.ts`. Postings are
+  logged by hand or CSV; don't scrape job boards (their terms forbid it); use a licensed jobs API.
 - **Permit signal**: a city grading/excavation permit matched to a contractor.
 
 - **Prospect category** (`accounts.category`, e.g. Warehouses) and **medium of contact**

@@ -9,6 +9,7 @@ import { nameKey } from "@/lib/business-name";
 import { isCallOutcome, isOutreachKind, OUTREACH_KINDS, outcomeLabel, stageAfterCall } from "@/lib/calls";
 import { normalizePhone } from "@/lib/vcard";
 import type { Stage } from "@/db/schema";
+import { addJobPosting } from "@/integrations/jobs/add";
 
 const MIN_INTERVAL_MS = 5 * 60_000;
 
@@ -105,5 +106,24 @@ export async function addContact(formData: FormData): Promise<void> {
     email: f.email ? f.email.toLowerCase() : null,
     preferredChannel: f.phone ? "phone" : f.email ? "email" : null,
   });
+  refresh();
+}
+
+const jobForm = z.object({
+  company: z.string().trim().min(1).max(200),
+  title: z.string().trim().min(1).max(200),
+  type: z.string().optional().default(""),
+  city: z.string().trim().max(100).optional().default(""),
+  url: z.string().trim().max(1000).optional().default(""),
+  postedOn: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/).optional().default(""),
+  notes: z.string().trim().max(2000).optional().default(""),
+});
+
+/** Log a job opening you found; creates the company as a Sourced lead if it's new. */
+export async function addJobPostingAction(formData: FormData): Promise<void> {
+  const f = jobForm.parse(Object.fromEntries(formData));
+  const url = f.url && /^https?:\/\//i.test(f.url) ? f.url : "";
+  const res = await addJobPosting(await getDb(), { ...f, url, postedOn: f.postedOn || null });
+  if (res.status === "skipped") throw new Error(res.reason);
   refresh();
 }

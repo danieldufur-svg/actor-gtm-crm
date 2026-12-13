@@ -404,7 +404,7 @@ export async function setPipeline(accountId: string, pipeline: string): Promise<
   await db.update(schema.accounts).set({ pipeline, updatedAt: new Date() }).where(eq(schema.accounts.id, accountId));
   await db.insert(schema.activities).values({
     accountId, kind: "system", integration: "pipeline",
-    summary: `Moved to the ${pipelineLabel(pipeline)} pipeline`,
+    summary: `Moved to the ${pipelineLabel(pipeline)}`,
   });
   refresh();
 }

@@ -4,7 +4,7 @@ import { accounts, activities, licenses, permits, syncRuns } from "@/db/schema";
 import { displayName, nameKey } from "@/lib/business-name";
 import { accountScore, LEAD_THRESHOLD, scorePermit, WATCH_THRESHOLD } from "@/lib/permit-score";
 import { permitAdapters, permitsMode, type PermitsMode } from "./index";
-import type { NormalizedPermit } from "./types";
+import type { NormalizedPermit, PermitAdapter } from "./types";
 
 export type PermitSyncStats = {
   fetched: number;
@@ -25,7 +25,7 @@ export type PermitSyncStats = {
  */
 export async function syncPermits(
   db: Db,
-  opts: { mode?: PermitsMode; sinceDays?: number } = {},
+  opts: { mode?: PermitsMode; sinceDays?: number; adapters?: PermitAdapter[] } = {},
 ): Promise<PermitSyncStats> {
   const mode = opts.mode ?? permitsMode();
   const stats: PermitSyncStats = {
@@ -35,7 +35,7 @@ export async function syncPermits(
   const started = new Date();
 
   const fetched: NormalizedPermit[] = [];
-  for (const adapter of permitAdapters(mode)) {
+  for (const adapter of opts.adapters ?? permitAdapters(mode)) {
     try {
       fetched.push(...(await adapter.fetchRecent({ sinceDays: opts.sinceDays ?? 45 })));
     } catch (e) {
@@ -43,7 +43,13 @@ export async function syncPermits(
       errors.push(`${adapter.label}: ${(e as Error).message}`);
     }
   }
-  stats.fetched = fetched.length;
+  // SF lists some permits once per address; keep the first row for each (source, number).
+  const seen = new Set<string>();
+  const unique = fetched.filter((p) => {
+    const k = `${p.source}:${p.permitNumber}`;
+    return seen.has(k) ? false : (seen.add(k), true);
+  });
+  stats.fetched = unique.length;
 
   // Existing accounts, keyed for matching.
   const existing = await db.select({ id: accounts.id, name: accounts.name, license: accounts.licenseNumber, score: accounts.score }).from(accounts);
@@ -52,7 +58,7 @@ export async function syncPermits(
 
   // Group lead/watch permits per builder so several permits from one company count together.
   type Scored = NormalizedPermit & ReturnType<typeof scorePermit>;
-  const scored: Scored[] = fetched.map((p) => ({ ...p, ...scorePermit(p) }));
+  const scored: Scored[] = unique.map((p) => ({ ...p, ...scorePermit(p) }));
   const groups = new Map<string, Scored[]>();
   for (const p of scored) {
     if (p.tier === "lead") stats.leads++;
@@ -110,30 +116,49 @@ export async function syncPermits(
         .where(inArray(permits.permitNumber, scored.length ? scored.map((p) => p.permitNumber) : ["-"]))
     ).map((r) => `${r.source}:${r.n}`),
   );
-  for (const p of scored) {
+  // Save in batches: one round trip per 200 permits instead of one per permit.
+  const rows = scored.map((p) => {
     const key = p.contractorName ? (p.contractorLicense ? `lic:${p.contractorLicense}` : `name:${nameKey(p.contractorName)}`) : null;
-    const accountId = key ? accountFor.get(key) ?? null : null;
-    const row = {
+    return {
       source: p.source, permitNumber: p.permitNumber, city: p.city, address: p.address, description: p.description,
       workType: p.workType, subtype: p.subtype, valuation: p.valuation, issuedOn: p.issuedOn,
       contractorName: p.contractorName, contractorLicense: p.contractorLicense, ownerBuilder: p.ownerBuilder,
-      lat: p.lat, lng: p.lng, sourceUrl: p.sourceUrl, score: p.score, tier: p.tier, reasons: p.reasons, accountId,
+      lat: p.lat, lng: p.lng, sourceUrl: p.sourceUrl, score: p.score, tier: p.tier, reasons: p.reasons,
+      accountId: key ? accountFor.get(key) ?? null : null,
     };
+  });
+  const excluded = (col: { name: string }) => sql.raw(`excluded."${col.name}"`);
+  const updatable = [
+    permits.city, permits.address, permits.description, permits.workType, permits.subtype, permits.valuation,
+    permits.issuedOn, permits.contractorName, permits.contractorLicense, permits.ownerBuilder, permits.lat,
+    permits.lng, permits.sourceUrl, permits.score, permits.tier, permits.reasons,
+  ];
+  const keyOf = Object.fromEntries(Object.entries(permits).filter(([, v]) => updatable.includes(v as never)).map(([k, v]) => [k, v])) as Record<string, { name: string }>;
+  for (let i = 0; i < rows.length; i += 200) {
+    const batch = rows.slice(i, i + 200);
     await db
       .insert(permits)
-      .values(row)
+      .values(batch)
       .onConflictDoUpdate({
         target: [permits.source, permits.permitNumber],
-        set: { ...row, accountId: sql`coalesce(${permits.accountId}, excluded.account_id)`, updatedAt: new Date() },
+        set: {
+          ...Object.fromEntries(Object.entries(keyOf).map(([k, col]) => [k, excluded(col)])),
+          accountId: sql`coalesce(${permits.accountId}, excluded.account_id)`,
+          updatedAt: new Date(),
+        },
       });
-    stats.upserted++;
-    if (accountId && !known.has(`${p.source}:${p.permitNumber}`) && p.tier !== "low") {
-      await db.insert(activities).values({
-        accountId, kind: "system", integration: "permits",
-        summary: `New permit ${p.permitNumber} at ${p.address} (score ${p.score}: ${p.reasons.slice(0, 3).join(", ")})`,
-      });
-    }
+    stats.upserted += batch.length;
   }
+
+  const newSignals = rows
+    .filter((r) => r.accountId && r.tier !== "low" && !known.has(`${r.source}:${r.permitNumber}`))
+    .map((r) => ({
+      accountId: r.accountId!,
+      kind: "system" as const,
+      integration: "permits",
+      summary: `New permit ${r.permitNumber} at ${r.address} (score ${r.score}: ${r.reasons.slice(0, 3).join(", ")})`,
+    }));
+  for (let i = 0; i < newSignals.length; i += 200) await db.insert(activities).values(newSignals.slice(i, i + 200));
 
   // Enrich from CSLB where we have the license on file.
   await enrichAccountsFromLicenses(db);

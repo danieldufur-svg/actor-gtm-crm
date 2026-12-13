@@ -70,3 +70,32 @@ it("CSLB import enriches matched accounts and can create heavy-equipment leads",
   expect(accts.find((a) => a.name === "Example Grading Inc")).toMatchObject({ source: "cslb", city: "Hayward", score: 70 });
   expect(accts.some((a) => a.name.startsWith("Example Painting"))).toBe(false);
 });
+
+it("handles a large live-sized feed with duplicate rows in batches", async () => {
+  const base = {
+    source: "sf" as const, city: "San Francisco", workType: null, subtype: null, issuedOn: "2026-12-01",
+    contractorLicense: null, ownerBuilder: false, lat: null, lng: null, sourceUrl: "https://example.org",
+  };
+  const many = Array.from({ length: 450 }, (_, i) => ({
+    ...base,
+    permitNumber: `BULK-${i}`,
+    address: `${i} Example St`,
+    description: i % 3 === 0 ? "mass grading and excavation for new foundation" : "interior remodel, non-structural",
+    valuation: i % 3 === 0 ? 1_200_000 : 40_000,
+    contractorName: `Example Bulk Grading ${i % 5}`,
+  }));
+  const withDupes = [...many, ...many.slice(0, 30)]; // SF repeats a permit once per address
+  const adapter = { id: "sf" as const, label: "bulk", fetchRecent: async () => withDupes };
+
+  const stats = await syncPermits(db, { adapters: [adapter] });
+  expect(stats.fetched).toBe(450);
+  expect(stats.upserted).toBe(450);
+  const again = await syncPermits(db, { adapters: [adapter] });
+  expect(again.upserted).toBe(450);
+  const bulk = (await db.select().from(schema.permits)).filter((p) => p.permitNumber.startsWith("BULK-"));
+  expect(bulk).toHaveLength(450);
+  expect(bulk.filter((p) => p.tier === "lead").length).toBe(150);
+  // All 5 builders qualify as leads, so every permit of theirs (low-score ones too) links to their account.
+  expect(new Set(bulk.map((p) => p.accountId)).size).toBe(5);
+  expect(bulk.every((p) => p.accountId)).toBe(true);
+});

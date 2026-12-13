@@ -15,6 +15,12 @@ export async function createDb(): Promise<Db> {
     // prepare:false works with Supabase's poolers; a small pool suits serverless functions.
     return drizzle(postgres(url, { prepare: false, max: 5 }), { schema }) as unknown as Db;
   }
+  if (process.env.VERCEL) {
+    // Vercel's filesystem is read-only, so the local PGlite fallback can't work there.
+    throw new Error(
+      "DATABASE_URL is not set. Add your Supabase Session pooler connection string in Vercel → Settings → Environment Variables (Production), then redeploy.",
+    );
+  }
   const { drizzle } = await import("drizzle-orm/pglite");
   const { PGlite } = await import("@electric-sql/pglite");
   const dir = process.env.PGLITE_DIR ?? ".data/pglite";

@@ -12,7 +12,7 @@ export default function AutomationsPage() {
     <>
       <header className="flex flex-wrap gap-4 items-end justify-between">
         <div className="flex flex-col gap-1">
-          <h1 className="font-display text-3xl">Automations</h1>
+          <h1 className="font-display text-3xl">Automations (Clay)</h1>
           <span className="text-sm text-muted max-w-[760px]">
             Rules that watch the pipeline and write the next email for you. They run every morning and whenever you press
             Run now. Drafts wait in the <Link href="/outbox" className="text-link underline">Outbox</Link>; nothing is sent until you send it.

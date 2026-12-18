@@ -19,7 +19,7 @@ export default function OutboxPage({ searchParams }: { searchParams: SearchParam
     <>
       <header className="flex flex-wrap gap-4 items-end justify-between">
         <div className="flex flex-col gap-1">
-          <h1 className="font-display text-3xl">Outbox</h1>
+          <h1 className="font-display text-3xl">Outbox (Clay)</h1>
           <span className="text-sm text-muted max-w-[760px]">
             Emails your automations wrote. The CRM never sends anything itself: open each one in Gmail, check it, send it,
             then press <b className="text-ink">Mark sent</b> so it lands on the company&apos;s timeline and the next step of the sequence gets scheduled.

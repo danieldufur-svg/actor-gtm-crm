@@ -19,7 +19,7 @@ export default function EnrichPage({ searchParams }: { searchParams: SearchParam
   return (
     <>
       <header className="flex flex-col gap-1">
-        <h1 className="font-display text-3xl">Enrich</h1>
+        <h1 className="font-display text-3xl">Enrich (Clay)</h1>
         <span className="text-sm text-muted max-w-[780px]">
           A table of your companies with columns you run, Clay-style. Press <b className="text-ink">Run</b> on a column to fill it for every
           company. The <b className="text-ink">First line</b> column goes straight into the automation emails as <code>{"{first_line}"}</code>.

@@ -81,6 +81,7 @@ export const accounts = pgTable("accounts", {
   category: text("category"), // see src/lib/outreach.ts PROSPECT_CATEGORIES
   outreachMedium: text("outreach_medium"), // see src/lib/outreach.ts CONTACT_MEDIUMS
   temperature: text("temperature"), // hot | warm | cold, see src/lib/outreach.ts TEMPERATURES
+  fit: text("fit"), // good | fine | poor: how good a target they are, apart from how interested (src/lib/outreach.ts FITS)
   qualified: boolean("qualified").notNull().default(false),
   companySize: text("company_size"), // employee band, see src/lib/outreach.ts COMPANY_SIZES
   pipeline: text("pipeline").notNull().default("demo"), // demo | rental, see src/lib/rentals.ts

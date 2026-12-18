@@ -8,7 +8,7 @@ import { categoryLabel, companyTypeShort, mediumLabel } from "@/lib/outreach";
 import { formatAgo, MANUAL_STAGES, STAGE_LABEL, STAGE_ORDER } from "@/lib/pipeline";
 import { contactedLine } from "@/lib/calls";
 import type { PipelineCard } from "@/lib/queries";
-import { QualifiedCheckbox, TemperaturePicker } from "./lead-controls";
+import { FitPicker, QualifiedCheckbox, TemperaturePicker } from "./lead-controls";
 
 const SOURCE_LABEL: Record<string, string> = {
   permit: "Permit", cslb: "CSLB", places: "Places", dealer_network: "Dealer network", walk_up: "Walk-up",
@@ -137,6 +137,7 @@ function Card({ c, columns, onMove, onDragStart, onDragEnd }: { c: PipelineCard;
       </div>
       <div className="flex items-center gap-2">
         <TemperaturePicker accountId={c.id} value={c.temperature} name={c.name} compact />
+        <FitPicker accountId={c.id} value={c.fitTag} name={c.name} compact />
         <span className={`text-[11px] ${c.qualified ? "text-live font-medium" : "text-muted"}`}>{c.qualified ? "Qualified" : "Not qualified"}</span>
         {c.fit.met + c.fit.failed > 0 && (
           <span

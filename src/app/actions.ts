@@ -422,3 +422,12 @@ export async function setQualificationAnswer(accountId: string, criterion: strin
   await db.update(schema.accounts).set({ qualification: q, updatedAt: new Date() }).where(eq(schema.accounts.id, accountId));
   refresh();
 }
+
+/** Fit tag (Good fit / Fine / Poor fit), from cards or the company page. "" clears it. */
+export async function setFit(accountId: string, value: string): Promise<void> {
+  const { isFit } = await import("@/lib/outreach");
+  if (!uuid.safeParse(accountId).success || !(value === "" || isFit(value))) return;
+  const db = await getDb();
+  await db.update(schema.accounts).set({ fit: value || null, updatedAt: new Date() }).where(eq(schema.accounts.id, accountId));
+  refresh();
+}

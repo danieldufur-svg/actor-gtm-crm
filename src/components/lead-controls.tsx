@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useOptimistic, useRef, useTransition } from "react";
-import { createLead, setCompanyProfile, setQualified, setTemperature, type NewLeadResult } from "@/app/actions";
-import { COMPANY_SIZES, COMPANY_TYPES, CONTACT_MEDIUMS, PROSPECT_CATEGORIES, TEMPERATURES } from "@/lib/outreach";
+import { createLead, setCompanyProfile, setFit, setQualified, setTemperature, type NewLeadResult } from "@/app/actions";
+import { COMPANY_SIZES, COMPANY_TYPES, FITS, CONTACT_MEDIUMS, PROSPECT_CATEGORIES, TEMPERATURES } from "@/lib/outreach";
 
 export const TEMP_STYLE: Record<string, string> = {
   hot: "bg-[#FDE2DF] text-[#A1251B] border-[#F4B8B1]",
@@ -39,6 +39,36 @@ export function QualifiedCheckbox({ accountId, qualified, name, withLabel }: { a
       />
       {withLabel && <span className={`text-xs font-medium ${value ? "text-live" : "text-muted"}`}>{value ? "Qualified" : "Not qualified"}</span>}
     </label>
+  );
+}
+
+const FIT_STYLE: Record<string, string> = {
+  good: "bg-live-soft text-live border-[#BFE3CD]",
+  fine: "bg-[#EEF1F6] text-ink border-line",
+  poor: "bg-quiet-soft text-quiet border-[#F2C9C5]",
+};
+
+/** Fit tag: how good a target they are, separate from how interested. Saves on change. */
+export function FitPicker({ accountId, value, name, compact }: { accountId: string; value: string | null; name: string; compact?: boolean }) {
+  const [fit, setOptimistic] = useOptimistic(value);
+  const [, start] = useTransition();
+  return (
+    <select
+      value={fit ?? ""}
+      aria-label={`${name}: fit`}
+      title="Fit: how good a target they are for Actor"
+      className={`${compact ? "h-7 text-xs px-1.5" : "h-9 text-sm px-2"} rounded-full border font-semibold ${fit ? FIT_STYLE[fit] : "bg-white text-muted border-line"}`}
+      onChange={(e) => {
+        const next = e.target.value;
+        start(async () => {
+          setOptimistic(next || null);
+          await setFit(accountId, next);
+        });
+      }}
+    >
+      <option value="">Fit?</option>
+      {FITS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+    </select>
   );
 }
 

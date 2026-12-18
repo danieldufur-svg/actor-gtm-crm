@@ -30,6 +30,8 @@ export type PipelineCard = {
   quietDays: number | null;
   movable: boolean;
   temperature: string | null;
+  /** Fit tag (good / fine / poor); `fit` below is the qualification checklist score. */
+  fitTag: string | null;
   qualified: boolean;
   latestComment: string | null;
   lastContacted: { at: Date; kind: string; contactName: string | null } | null;
@@ -45,7 +47,7 @@ export type MachineHealth = {
   quiet: boolean;
 };
 
-export type PipelineFilter = { category?: string; medium?: string; source?: string; temp?: string; qualified?: "yes" | "no"; ctype?: string };
+export type PipelineFilter = { category?: string; medium?: string; source?: string; temp?: string; qualified?: "yes" | "no"; ctype?: string; fit?: string };
 
 export async function getPipeline(now = new Date(), filter: PipelineFilter = {}, pipeline: PipelineId = "demo") {
   const db = await getDb();
@@ -112,6 +114,7 @@ export async function getPipeline(now = new Date(), filter: PipelineFilter = {},
       quietDays: rental ? rentalQuietDays(stage, touched, now) : dealQuietDays(stage as Stage, touched, now),
       movable: rental || ds.length === 0,
       temperature: a.temperature,
+      fitTag: a.fit,
       qualified: a.qualified,
       latestComment: latestComment.get(a.id) ?? null,
       lastContacted: outreach.get(a.id) ?? null,
@@ -129,6 +132,7 @@ export async function getPipeline(now = new Date(), filter: PipelineFilter = {},
       (!filter.medium || c.outreachMedium === filter.medium) &&
       (!filter.source || c.source === filter.source) &&
       (!filter.temp || c.temperature === filter.temp) &&
+      (!filter.fit || c.fitTag === filter.fit) &&
       (!filter.qualified || c.qualified === (filter.qualified === "yes")) &&
       (!filter.ctype || c.type === filter.ctype),
   );

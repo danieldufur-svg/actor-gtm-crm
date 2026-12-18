@@ -8,9 +8,9 @@ import { syncPermitsNow } from "@/app/actions";
 import { SyncButton } from "@/components/sync-button";
 import { PipelineBoard } from "@/components/pipeline-board";
 import { NewLeadButton } from "@/components/lead-controls";
-import { TEMPERATURES } from "@/lib/outreach";
+import { TEMPERATURES, FITS } from "@/lib/outreach";
 
-type SearchParams = Promise<{ category?: string; medium?: string; source?: string; temp?: string; qualified?: string; ctype?: string }>;
+type SearchParams = Promise<{ category?: string; medium?: string; source?: string; temp?: string; qualified?: string; ctype?: string; fit?: string }>;
 
 const TYPE_FILTERS = [
   { id: "general_contractor", label: "GC" },
@@ -56,6 +56,7 @@ async function PipelineData({ searchParams }: { searchParams: SearchParams }) {
     temp: TEMPERATURES.some((t) => t.id === sp.temp) ? sp.temp : undefined,
     qualified: sp.qualified === "yes" || sp.qualified === "no" ? sp.qualified : undefined,
     ctype: TYPE_FILTERS.some((t) => t.id === sp.ctype) ? sp.ctype : undefined,
+    fit: FITS.some((f) => f.id === sp.fit) ? sp.fit : undefined,
   };
   const now = new Date();
   const p = await getPipeline(now, filter);
@@ -224,6 +225,7 @@ function FilterBar({ filter, mediumCounts }: { filter: PipelineFilter; mediumCou
     if (next.temp) q.set("temp", next.temp);
     if (next.qualified) q.set("qualified", next.qualified);
     if (next.ctype) q.set("ctype", next.ctype);
+    if (next.fit) q.set("fit", next.fit);
     const s = q.toString();
     return s ? `/?${s}` : "/";
   };
@@ -270,6 +272,13 @@ function FilterBar({ filter, mediumCounts }: { filter: PipelineFilter; mediumCou
         <Link href={href({ ...filter, temp: undefined })} className={chip(!filter.temp)}>All</Link>
         {TEMPERATURES.map((t) => (
           <Link key={t.id} href={href({ ...filter, temp: t.id })} className={chip(filter.temp === t.id)}>{t.label}</Link>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold tracking-[.06em] uppercase text-muted mr-1">Fit</span>
+        <Link href={href({ ...filter, fit: undefined })} className={chip(!filter.fit)}>All</Link>
+        {FITS.map((f) => (
+          <Link key={f.id} href={href({ ...filter, fit: f.id })} className={chip(filter.fit === f.id)}>{f.label}</Link>
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-2">

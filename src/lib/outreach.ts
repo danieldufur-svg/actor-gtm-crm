@@ -115,3 +115,24 @@ export function toCompanySize(v?: string | number | null): CompanySize | null {
   if (n <= 500) return "201–500";
   return "500+";
 }
+
+/**
+ * Fit: your call on how good a target the company is for Actor, separate from temperature
+ * (how interested they are). A cold lead can still be a good fit.
+ */
+export const FITS = [
+  { id: "good", label: "Good fit" },
+  { id: "fine", label: "Fine" },
+  { id: "poor", label: "Poor fit" },
+] as const;
+export type Fit = (typeof FITS)[number]["id"];
+export const isFit = (v: unknown): v is Fit => FITS.some((f) => f.id === v);
+export const fitLabel = (id?: string | null) => FITS.find((f) => f.id === id)?.label ?? null;
+export function toFit(v?: string | null): Fit | null {
+  const s = (v ?? "").trim().toLowerCase();
+  if (!s) return null;
+  if (/poor|bad|no fit|not a fit|low/.test(s)) return "poor";
+  if (/good|great|strong|high|top|a\b/.test(s)) return "good";
+  if (/fine|ok|okay|medium|mid|average|maybe/.test(s)) return "fine";
+  return null;
+}

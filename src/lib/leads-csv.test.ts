@@ -46,3 +46,10 @@ it("reads company type and size the ways people write them", async () => {
   ]);
   expect(["8", "11-50", "about 120 employees", "500+", "1,200", "", "n/a"].map(toCompanySize)).toEqual(["1–10", "11–50", "51–200", "500+", "500+", null, null]);
 });
+
+it("reads the Fit tag and keeps it apart from temperature", async () => {
+  const { toFit } = await import("./outreach");
+  expect(["Good", "good fit", "Fine", "ok", "Poor fit", "", "?"].map(toFit)).toEqual(["good", "good", "fine", "fine", "poor", null, null]);
+  const { rows } = parseLeadsCsv("Company,Temperature,Fit\nExample Cold But Good,Cold,Good fit\n");
+  expect(rows[0]).toMatchObject({ temperature: "cold", fit: "good" });
+});

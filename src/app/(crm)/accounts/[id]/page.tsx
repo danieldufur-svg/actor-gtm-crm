@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { addComment, addContact } from "@/app/actions";
-import { CompanyProfileControls, QualifiedCheckbox, TemperaturePicker } from "@/components/lead-controls";
+import { CompanyProfileControls, FitPicker, QualifiedCheckbox, TemperaturePicker } from "@/components/lead-controls";
 import { PipelineSelect, QualificationChecklist } from "@/components/qualification-checklist";
 import { machineHint, toQualification } from "@/lib/qualification";
 import { PIPELINES, rentalStageLabel } from "@/lib/rentals";
@@ -87,6 +87,7 @@ async function AccountData({ params }: { params: Params }) {
         <div className="flex flex-col gap-3 items-start">
           <QualifiedCheckbox accountId={a.id} qualified={a.qualified} name={a.name} withLabel />
           <TemperaturePicker accountId={a.id} value={a.temperature} name={a.name} />
+          <FitPicker accountId={a.id} value={a.fit} name={a.name} />
           <CompanyProfileControls accountId={a.id} type={a.type} size={a.companySize} name={a.name} />
           <PipelineSelect accountId={a.id} value={a.pipeline} name={a.name} />
         </div>

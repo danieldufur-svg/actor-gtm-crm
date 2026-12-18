@@ -2,7 +2,7 @@ import Papa from "papaparse";
 import { accountType, leadSource } from "@/db/schema";
 import { fallbackCompany } from "./inbound";
 import { toCallOutcome, toOutreachKind, type CallOutcome, type OutreachKind } from "./calls";
-import { toCompanySize, toCompanyType, type CompanySize } from "./outreach";
+import { toCompanySize, toCompanyType, toFit, type CompanySize, type Fit } from "./outreach";
 import { toCategory, toMedium, toQualified, toTemperature, type ContactMedium, type ProspectCategory, type Temperature } from "./outreach";
 
 type AccountType = (typeof accountType.enumValues)[number];
@@ -15,6 +15,7 @@ export type LeadRow = {
   category?: ProspectCategory;
   medium?: ContactMedium;
   temperature?: Temperature;
+  fit?: Fit;
   qualified?: boolean;
   companySize?: CompanySize;
   city?: string;
@@ -40,6 +41,7 @@ const ALIASES: Record<keyof LeadRow, string[]> = {
   category: ["prospect category", "category", "industry", "vertical", "prospect type"],
   medium: ["medium", "medium of contact", "contact medium", "outreach", "outreach medium", "channel"],
   temperature: ["temperature", "temp", "hot/warm/cold", "heat", "lead temperature"],
+  fit: ["fit", "target fit", "tag", "fit tag", "priority"],
   qualified: ["qualified", "qualified?", "is qualified", "qualification"],
   companySize: ["company size", "size", "employees", "# employees", "number of employees", "headcount", "company_size"],
   city: ["city", "location", "town", "area", "city_name"],
@@ -135,6 +137,7 @@ export function parseLeadsCsv(csv: string, opts: { inbound?: boolean } = {}): Pa
       category: toCategory(get("category")) ?? undefined,
       medium: toMedium(get("medium")) ?? undefined,
       temperature: toTemperature(get("temperature")) ?? undefined,
+      fit: toFit(get("fit")) ?? undefined,
       qualified: get("qualified") === undefined ? undefined : toQualified(get("qualified")),
       companySize: toCompanySize(get("companySize")) ?? undefined,
       city: get("city"),

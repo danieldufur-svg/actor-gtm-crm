@@ -4,6 +4,14 @@
  * everyone out. Works in the proxy (Web Crypto) and in route handlers.
  */
 export const SESSION_COOKIE = "crm_session";
+
+/**
+ * The ENR landing page carries Actor's name and asks people for their details, so it only runs
+ * while the CRM is password-protected. With no APP_PASSWORD it is switched off entirely.
+ */
+export function landingPageEnabled(env: Record<string, string | undefined> = process.env): boolean {
+  return !!env.APP_PASSWORD?.trim();
+}
 export const SESSION_DAYS = 30;
 
 export async function sessionToken(password: string): Promise<string> {

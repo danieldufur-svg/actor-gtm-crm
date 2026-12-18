@@ -346,6 +346,8 @@ export async function submitEnrLanding(_prev: LandingFormState, formData: FormDa
   const parsed = landingForm.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { status: "error", message: "Please check the form and try again." };
   const f = parsed.data;
+  const { landingPageEnabled } = await import("@/lib/session");
+  if (!landingPageEnabled()) return { status: "error", message: "This prototype page is switched off." };
   if (f.website) return { status: "done", name: f.name }; // quietly drop bot submissions
   const fleet = Number.parseInt(f.fleet, 10);
   const { submitLandingLead } = await import("@/integrations/landing/submit");

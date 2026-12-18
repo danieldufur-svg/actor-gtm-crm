@@ -1,5 +1,11 @@
 import { expect, it } from "vitest";
-import { safeEqual, safeNext, sessionToken } from "./session";
+import { landingPageEnabled, safeEqual, safeNext, sessionToken } from "./session";
+
+it("switches the Actor-branded landing page off when the CRM has no password", () => {
+  expect(landingPageEnabled({ APP_PASSWORD: "x" })).toBe(true);
+  expect(landingPageEnabled({ APP_PASSWORD: "  " })).toBe(false);
+  expect(landingPageEnabled({})).toBe(false);
+});
 
 it("hashes the password into a stable token that isn't the password", async () => {
   const t = await sessionToken("hunter2");

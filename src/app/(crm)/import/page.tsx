@@ -2,6 +2,8 @@ import { ImportForm } from "./import-form";
 import Link from "next/link";
 import { INBOUND_CHANNELS } from "@/lib/inbound";
 
+import { landingPageEnabled } from "@/lib/session";
+
 const ENR_LINK = "/lp/enr?utm_source=enr&utm_medium=display&utm_campaign=dec-newsletter&utm_content=excavator-video";
 
 export default function ImportPage() {
@@ -69,9 +71,13 @@ export default function ImportPage() {
         </p>
         <code className="text-[12px] bg-ground rounded px-2 py-1.5 break-all">{ENR_LINK}</code>
         <div className="flex flex-wrap gap-3 items-center">
+          {landingPageEnabled() ? (
           <Link href={ENR_LINK} className="h-10 px-4 inline-flex items-center rounded-md bg-ink text-white text-sm font-semibold">
             Open the landing page
           </Link>
+          ) : (
+            <span className="text-sm text-muted">Landing page is off while the CRM has no password.</span>
+          )}
           <Link href="/?source=enr_ad" className="text-link hover:underline text-sm">See ENR leads on the pipeline →</Link>
         </div>
         <p className="text-xs text-[#7A5600] bg-amber-soft rounded px-2 py-1.5">

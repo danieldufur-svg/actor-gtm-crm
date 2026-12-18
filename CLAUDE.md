@@ -91,8 +91,10 @@ Pipeline stages (Demos pipeline), in order: `sourced → contacted → site_visi
 - Scoring changes must keep `src/lib/permit-score.test.ts` green; it encodes real permits a person judged.
 - **Never contact real prospects from this app.** Outbound email/SMS goes only to the
   sandbox addresses in `.env` (`SANDBOX_EMAIL`, `SANDBOX_PHONE`).
-- The app holds people's contact details: a deployed copy must set `APP_PASSWORD` (see `src/proxy.ts`).
-  Sign-in is the `/login` page (session cookie holds a hash of the password, 30 days; `src/lib/session.ts`);
+- The app holds people's contact details. `APP_PASSWORD` (see `src/proxy.ts`) is optional by the owner's
+  choice: without it the CRM is open to anyone with the URL (pages are still marked noindex), and the
+  Actor-branded `/lp/enr` landing page and its form are switched off (`landingPageEnabled`). With it,
+  sign-in is the `/login` page (session cookie holds a hash of the password, 30 days; `src/lib/session.ts`);
   HTTP Basic auth still works for scripts.
 - No secrets in code or commits; use `.env.local` (git-ignored) and `.env.example`.
 - Visual direction: see the Design mockup — ground `#F4F3EF`, ink `#16171A`,

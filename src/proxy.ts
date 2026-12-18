@@ -1,5 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE, safeEqual, sessionToken } from "@/lib/session";
+import { SESSION_COOKIE, landingPageEnabled, safeEqual, sessionToken } from "@/lib/session";
+
+/** Keep search engines from listing the CRM, password or not. */
+function noIndex(res: NextResponse): NextResponse {
+  res.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return res;
+}
 
 /**
  * Prototype access gate, on whenever APP_PASSWORD is set (always set it on a deployed copy: the
@@ -10,13 +16,19 @@ import { SESSION_COOKIE, safeEqual, sessionToken } from "@/lib/session";
 export async function proxy(request: NextRequest) {
   // Trim: a value pasted into Vercel often carries a trailing space or newline.
   const password = process.env.APP_PASSWORD?.trim();
-  if (!password) return NextResponse.next();
+  if (!password) {
+    // Open CRM (the owner chose no password). The Actor-branded landing page stays off.
+    if (request.nextUrl.pathname.startsWith("/lp") && !landingPageEnabled()) {
+      return noIndex(new NextResponse("Not found", { status: 404 }));
+    }
+    return noIndex(NextResponse.next());
+  }
 
   const path = request.nextUrl.pathname;
-  if (path === "/login" || path === "/api/login") return NextResponse.next();
+  if (path === "/login" || path === "/api/login") return noIndex(NextResponse.next());
 
   const cookie = request.cookies.get(SESSION_COOKIE)?.value;
-  if (cookie && safeEqual(cookie, await sessionToken(password))) return NextResponse.next();
+  if (cookie && safeEqual(cookie, await sessionToken(password))) return noIndex(NextResponse.next());
 
   const header = request.headers.get("authorization") ?? "";
   const [scheme, encoded] = header.split(" ");
@@ -26,7 +38,7 @@ export async function proxy(request: NextRequest) {
       const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
       const decoded = new TextDecoder().decode(bytes);
       const sep = decoded.indexOf(":");
-      if (sep >= 0 && decoded.slice(sep + 1).trim() === password) return NextResponse.next();
+      if (sep >= 0 && decoded.slice(sep + 1).trim() === password) return noIndex(NextResponse.next());
     } catch {
       // malformed header: fall through to sign-in
     }

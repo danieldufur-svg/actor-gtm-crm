@@ -177,7 +177,7 @@ export async function getIntegrationStatus(): Promise<IntegrationStatus[]> {
   const db = await getDb();
   const lastRun = async (integration: string) =>
     (await db.select().from(syncRuns).where(eq(syncRuns.integration, integration)).orderBy(desc(syncRuns.startedAt)).limit(1))[0];
-  const [jobsFeedRun, permitsRun, cslbRun, phoneRun, webRun, igRun, enrRun, enrTopRun, [{ n: enrLeads }], [{ n: licenseCount }], [{ n: permitCount }]] = await Promise.all([
+  const [jobsFeedRun, permitsRun, cslbRun, phoneRun, webRun, igRun, enrRun, enrTopRun, autoRun, [{ n: waiting }], [{ n: enrLeads }], [{ n: licenseCount }], [{ n: permitCount }]] = await Promise.all([
     lastRun("jobs_feed"),
     lastRun("permits"),
     lastRun("cslb"),
@@ -186,6 +186,8 @@ export async function getIntegrationStatus(): Promise<IntegrationStatus[]> {
     lastRun("instagram_ad"),
     lastRun("enr_ad"),
     lastRun("enr_top_400"),
+    lastRun("automations"),
+    db.select({ n: sql<number>`count(*)::int` }).from(schema.emailDrafts).where(eq(schema.emailDrafts.status, "draft")),
     db.select({ n: sql<number>`count(*)::int` }).from(accounts).where(eq(accounts.source, "enr_ad")),
     db.select({ n: sql<number>`count(*)::int` }).from(licenses),
     db.select({ n: sql<number>`count(*)::int` }).from(permits).where(and(eq(permits.tier, "lead"))),
@@ -236,7 +238,12 @@ export async function getIntegrationStatus(): Promise<IntegrationStatus[]> {
       status: phoneRun ? "live" : "planned",
       detail: phoneRun ? `${phoneRun.stats.contactsAdded ?? 0} added · ${time(phoneRun.finishedAt)}` : "vCard import",
     },
-    { name: "Cold email", status: "planned", detail: "" },
+    {
+      name: "Email automations",
+      status: autoRun ? "live" : "planned",
+      detail: autoRun ? `${waiting} in Outbox · ${time(autoRun.finishedAt)}` : "Automations page",
+      href: "/outbox",
+    },
     { name: "Twilio SMS", status: "planned", detail: "" },
     { name: "Cal.com", status: "planned", detail: "" },
     { name: "Dropbox Sign", status: "planned", detail: "" },
@@ -536,4 +543,47 @@ export async function getEnrFirms() {
     .from(enrFirms)
     .leftJoin(accounts, eq(enrFirms.accountId, accounts.id))
     .orderBy(enrFirms.rank);
+}
+
+export async function getOutbox(status: "draft" | "sent" | "skipped" = "draft") {
+  const db = await getDb();
+  const { emailDrafts, contacts } = schema;
+  const rows = await db
+    .select({ d: emailDrafts, accountName: accounts.name, pipeline: accounts.pipeline, contactName: contacts.name })
+    .from(emailDrafts)
+    .innerJoin(accounts, eq(emailDrafts.accountId, accounts.id))
+    .leftJoin(contacts, eq(emailDrafts.contactId, contacts.id))
+    .where(eq(emailDrafts.status, status))
+    .orderBy(desc(emailDrafts.createdAt))
+    .limit(300);
+  const counts = await db.select({ status: emailDrafts.status, n: sql<number>`count(*)::int` }).from(emailDrafts).groupBy(emailDrafts.status);
+  return { rows, counts: Object.fromEntries(counts.map((c) => [c.status, c.n])) as Record<string, number> };
+}
+
+export async function getAutomationsOverview() {
+  const db = await getDb();
+  const { emailDrafts } = schema;
+  const { getAutomationSettings } = await import("@/integrations/automations/run");
+  const [settings, byRule, [lastRun]] = await Promise.all([
+    getAutomationSettings(db),
+    db.select({ rule: emailDrafts.rule, status: emailDrafts.status, n: sql<number>`count(*)::int` }).from(emailDrafts).groupBy(emailDrafts.rule, emailDrafts.status),
+    db.select().from(syncRuns).where(eq(syncRuns.integration, "automations")).orderBy(desc(syncRuns.startedAt)).limit(1),
+  ]);
+  const counts: Record<string, Record<string, number>> = {};
+  for (const r of byRule) counts[r.rule] = { ...(counts[r.rule] ?? {}), [r.status]: r.n };
+  return { settings, counts, lastRun: lastRun ?? null };
+}
+
+export async function getEnrichTable(pipeline?: string) {
+  const db = await getDb();
+  const { enrichments } = schema;
+  const [accts, values] = await Promise.all([
+    db.select({ id: accounts.id, name: accounts.name, city: accounts.city, pipeline: accounts.pipeline, category: accounts.category, isSample: accounts.isSample }).from(accounts).orderBy(accounts.name),
+    db.select().from(enrichments),
+  ]);
+  const cells = new Map<string, Map<string, { value: string | null; mode: string }>>();
+  for (const v of values) cells.set(v.accountId, (cells.get(v.accountId) ?? new Map()).set(v.field, { value: v.value, mode: v.mode }));
+  return accts
+    .filter((a) => !a.isSample && (!pipeline || a.pipeline === pipeline))
+    .map((a) => ({ ...a, cells: Object.fromEntries(cells.get(a.id) ?? new Map()) as Record<string, { value: string | null; mode: string }> }));
 }

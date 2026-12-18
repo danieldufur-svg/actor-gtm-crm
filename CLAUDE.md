@@ -33,6 +33,13 @@ heavy equipment (excavators, wheel loaders). The CRM tracks every deployment
   ≥25% industrial/petroleum revenue are labelled **Petroleum**, ≥25% telecom (ENR counts data centers there) **Data centers**
   (`accounts.category`; both → bigger share); each becomes a Sourced lead on the Demos pipeline, source `enr_top_400`.
   The list is ENR's copyrighted data: upload it, never commit it to the repo.
+- **Email automations** (Clay-style): sequences in `src/lib/sequences.ts` (merge fields), trigger rules in
+  `src/lib/automations.ts` (new lead → intro, Hot → site visit, quiet 14 d → check-in, Sales prospect → dealer), runner
+  `src/integrations/automations/run.ts` (daily cron `/api/cron/automations` + Run now). Drafts go to the **Outbox**
+  (`email_drafts`); the app never sends: you open each in Gmail, send it, then Mark sent (logs the email, schedules the next step).
+- **Enrich** (`/enrich`, `src/lib/enrich.ts`, adapter `src/integrations/enrich/`): runnable columns (website, email pattern,
+  fleet estimate, research, first line). Mock unless HUNTER_API_KEY / ANTHROPIC_API_KEY; mock values are labelled.
+  First line feeds `{first_line}` in emails.
 - **Permit signal**: a city grading/excavation permit matched to a contractor.
 
 - **Prospect category** (`accounts.category`, e.g. Warehouses) and **medium of contact**

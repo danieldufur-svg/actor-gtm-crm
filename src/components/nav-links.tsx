@@ -11,6 +11,9 @@ const NAV = [
   { href: "/contacts", label: "Contacts" },
   { href: "/accounts", label: "Companies" },
   { href: "/jobs", label: "Operator job openings" },
+  { href: "/outbox", label: "Outbox" },
+  { href: "/automations", label: "Automations" },
+  { href: "/enrich", label: "Enrich" },
   { href: "/enr", label: "ENR Top 400" },
   { href: "/import", label: "Import leads" },
   { href: "#", label: "Machines" },
@@ -31,7 +34,7 @@ function Links({ path }: { path: string }) {
   return (
     <ul className="flex flex-col gap-0.5 text-sm">
       {NAV.map((n) => {
-        const active = !!path && n.href !== "#" && (n.href === "/" ? path === "/" : path.startsWith(n.href));
+        const active = !!path && n.href !== "#" && (n.href === "/" ? path === "/" : path === n.href || path.startsWith(n.href + "/"));
         return (
           <li key={n.label}>
             <Link

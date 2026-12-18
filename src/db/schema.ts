@@ -234,6 +234,48 @@ export const enrFirms = pgTable(
   (t) => [uniqueIndex("enr_firms_year_name").on(t.listYear, t.name)],
 );
 
+/** Emails written by automations (src/lib/automations.ts). Never sent by the app: you send them yourself. */
+export const emailDrafts = pgTable(
+  "email_drafts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+    contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "set null" }),
+    toEmail: text("to_email"),
+    subject: text("subject").notNull(),
+    body: text("body").notNull(),
+    rule: text("rule").notNull(), // src/lib/automations.ts RULES
+    sequenceId: text("sequence_id").notNull(), // src/lib/sequences.ts SEQUENCES
+    step: integer("step").notNull().default(1),
+    status: text("status").notNull().default("draft"), // draft | sent | skipped
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("email_drafts_account_seq_step").on(t.accountId, t.sequenceId, t.step), index("email_drafts_status").on(t.status)],
+);
+
+/** Clay-style enrichment results, one value per company and column (src/lib/enrich.ts). */
+export const enrichments = pgTable(
+  "enrichments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    accountId: uuid("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+    field: text("field").notNull(),
+    value: text("value"),
+    provider: text("provider").notNull(),
+    mode: text("mode").notNull(), // mock | live
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("enrichments_account_field").on(t.accountId, t.field)],
+);
+
+/** Small app settings (which automation rules are on, sender name). */
+export const appSettings = pgTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").$type<unknown>().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const syncRuns = pgTable("sync_runs", {
   id: uuid("id").primaryKey().defaultRandom(),
   integration: text("integration").notNull(), // "permits" | "cslb"

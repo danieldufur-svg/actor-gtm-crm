@@ -1,6 +1,6 @@
 "use server";
 
-import { desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { getDb, schema } from "@/db";
 import { syncPermits } from "@/integrations/permits/sync";
@@ -559,4 +559,72 @@ export async function deleteCompany(accountId: string): Promise<void> {
   const { PIPELINES } = await import("@/lib/rentals");
   const { redirect } = await import("next/navigation");
   redirect(PIPELINES.find((p) => p.id === a?.pipeline)?.href ?? "/");
+}
+
+// ── Automations, Outbox, Enrichment ─────────────────────────────────────────
+
+/** Automations page: write any due emails into the Outbox now (the daily cron does the same). */
+export async function runAutomationsNow(): Promise<void> {
+  const { runAutomations } = await import("@/integrations/automations/run");
+  await runAutomations(await getDb());
+  refresh();
+}
+
+export async function setRuleEnabled(rule: string, on: boolean): Promise<void> {
+  const { isRuleId } = await import("@/lib/automations");
+  if (!isRuleId(rule)) return;
+  const { getAutomationSettings, saveAutomationSettings } = await import("@/integrations/automations/run");
+  const db = await getDb();
+  const s = await getAutomationSettings(db);
+  const enabled = new Set(s.enabled);
+  if (on) enabled.add(rule);
+  else enabled.delete(rule);
+  await saveAutomationSettings(db, { ...s, enabled: [...enabled] });
+  refresh();
+}
+
+export async function setSenderName(formData: FormData): Promise<void> {
+  const name = String(formData.get("sender") ?? "").trim().slice(0, 60);
+  if (!name) return;
+  const { getAutomationSettings, saveAutomationSettings } = await import("@/integrations/automations/run");
+  const db = await getDb();
+  await saveAutomationSettings(db, { ...(await getAutomationSettings(db)), sender: name });
+  refresh();
+}
+
+/** You sent it from Gmail: mark it sent and log the email on the company's timeline. */
+export async function markDraftSent(draftId: string): Promise<void> {
+  if (!uuid.safeParse(draftId).success) return;
+  const db = await getDb();
+  const [d] = await db.update(schema.emailDrafts).set({ status: "sent", sentAt: new Date(), updatedAt: new Date() }).where(eq(schema.emailDrafts.id, draftId)).returning();
+  if (!d) return;
+  await db.insert(schema.activities).values({ accountId: d.accountId, contactId: d.contactId, kind: "email", outcome: "sent", integration: "outbox", summary: `Emailed: ${d.subject}`, details: { sequence: d.sequenceId, step: d.step } });
+  await db.update(schema.accounts).set({ outreachMedium: "cold_email", updatedAt: new Date() }).where(and(eq(schema.accounts.id, d.accountId), isNull(schema.accounts.outreachMedium)));
+  refresh();
+}
+
+export async function skipDraft(draftId: string): Promise<void> {
+  if (!uuid.safeParse(draftId).success) return;
+  const db = await getDb();
+  await db.update(schema.emailDrafts).set({ status: "skipped", updatedAt: new Date() }).where(eq(schema.emailDrafts.id, draftId));
+  refresh();
+}
+
+const draftEdit = z.object({ id: uuid, to: z.string().trim().max(200).optional().default(""), subject: z.string().trim().min(1).max(300), body: z.string().trim().min(1).max(8000) });
+
+export async function saveDraft(formData: FormData): Promise<void> {
+  const f = draftEdit.safeParse(Object.fromEntries(formData));
+  if (!f.success) return;
+  const db = await getDb();
+  await db.update(schema.emailDrafts).set({ toEmail: f.data.to || null, subject: f.data.subject, body: f.data.body, updatedAt: new Date() }).where(eq(schema.emailDrafts.id, f.data.id));
+  refresh();
+}
+
+/** Enrich page: fill one column for every company (or the ones passed). */
+export async function runEnrichColumnAction(field: string): Promise<void> {
+  const { isEnrichField } = await import("@/lib/enrich");
+  if (!isEnrichField(field)) return;
+  const { runEnrichColumn } = await import("@/integrations/enrich");
+  await runEnrichColumn(await getDb(), field);
+  refresh();
 }

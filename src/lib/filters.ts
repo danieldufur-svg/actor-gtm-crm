@@ -75,3 +75,13 @@ export function filterQuery(f: CardFilter): string {
 }
 
 export const activeFilterCount = (f: CardFilter) => FILTER_KEYS.reduce((n, k) => n + (f[k]?.length ?? 0), 0);
+
+const TEMP_RANK: Record<string, number> = { hot: 0, warm: 1, cold: 2 };
+
+/** Hot leads first, then warm, cold, and unset; the order within each stays as it was. */
+export function hotFirst<T extends { temperature: string | null }>(cards: T[]): T[] {
+  return cards
+    .map((c, i) => ({ c, i }))
+    .sort((a, b) => (TEMP_RANK[a.c.temperature ?? ""] ?? 3) - (TEMP_RANK[b.c.temperature ?? ""] ?? 3) || a.i - b.i)
+    .map((x) => x.c);
+}

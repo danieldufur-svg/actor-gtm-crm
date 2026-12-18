@@ -4,7 +4,7 @@ import { getDb, schema } from "@/db";
 import type { Stage } from "@/db/schema";
 import { dealQuietDays, effectiveStage, funnelCounts, isQuiet, isStreaming, machinesFor, STAGE_ORDER } from "./pipeline";
 import { pipelineStageOf, rentalQuietDays, RENTAL_STAGE_IDS, salesQuietDays, stagesFor, type PipelineId } from "./rentals";
-import { facetCounts, FILTER_KEYS, matchesFilter, type CardFilter, type FilterKey } from "./filters";
+import { facetCounts, FILTER_KEYS, hotFirst, matchesFilter, type CardFilter, type FilterKey } from "./filters";
 import { fitSummary, toQualification, type FitSummary } from "./qualification";
 import { OUTREACH_KIND_IDS, summarizeCalls, type CallSummary, type ReachStatus } from "./calls";
 
@@ -127,7 +127,7 @@ export async function getPipeline(now = new Date(), filter: PipelineFilter = {},
   const mediumCounts = Object.fromEntries(
     ["cold_email", "cold_call", "gift_basket", "job_application"].map((m) => [m, allCards.filter((c) => c.outreachMedium === m).length]),
   ) as Record<string, number>;
-  const cards = allCards.filter((c) => matchesFilter(c, filter));
+  const cards = hotFirst(allCards.filter((c) => matchesFilter(c, filter)));
   const facets = Object.fromEntries(FILTER_KEYS.map((k) => [k, facetCounts(allCards, filter, k)])) as Record<FilterKey, Record<string, number>>;
 
   const byStage = Object.fromEntries(

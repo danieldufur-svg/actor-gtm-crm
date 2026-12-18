@@ -7,6 +7,7 @@ import { RENTAL_STAGES, SALES_STAGES } from "@/lib/rentals";
 import { categoryLabel, companyTypeShort, mediumLabel } from "@/lib/outreach";
 import { formatAgo, MANUAL_STAGES, STAGE_LABEL, STAGE_ORDER } from "@/lib/pipeline";
 import { contactedLine } from "@/lib/calls";
+import { hotFirst } from "@/lib/filters";
 import type { PipelineCard } from "@/lib/queries";
 import { FitPicker, QualifiedCheckbox, TemperaturePicker } from "./lead-controls";
 
@@ -72,7 +73,7 @@ export function PipelineBoard({ cards, kind = "demo" }: { cards: PipelineCard[];
       </p>
       <section className="flex gap-3 overflow-x-auto pb-1" aria-label="Pipeline board">
         {columns.map(({ id: s, label, droppable }) => {
-          const col = shown.filter((c) => c.stage === s).sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+          const col = hotFirst(shown.filter((c) => c.stage === s).sort((a, b) => (b.score ?? 0) - (a.score ?? 0)));
           const machines = col.reduce((n, c) => n + c.machines, 0);
           const highlight = dragging && over === s && droppable && dragging.movable;
           return (

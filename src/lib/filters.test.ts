@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { facetCounts, filterQuery, matchesFilter, parseFilter, toggleValue, type FilterableCard, type FilterKey } from "./filters";
+import { facetCounts, hotFirst, filterQuery, matchesFilter, parseFilter, toggleValue, type FilterableCard, type FilterKey } from "./filters";
 
 const card = (o: Partial<FilterableCard>): FilterableCard => ({
   source: "manual_import", category: null, outreachMedium: null, type: "contractor", companySize: null, temperature: null, fitTag: null, qualified: false, ...o,
@@ -37,4 +37,9 @@ describe("filters", () => {
     expect(f).toEqual({ medium: ["cold_call"] });
     expect(toggleValue(f, "medium", null)).toEqual({});
   });
+});
+
+it("puts hot leads first and keeps the rest in order", () => {
+  const cards = [{ n: 1, temperature: null }, { n: 2, temperature: "cold" }, { n: 3, temperature: "hot" }, { n: 4, temperature: "warm" }, { n: 5, temperature: "hot" }];
+  expect(hotFirst(cards).map((c) => c.n)).toEqual([3, 5, 4, 2, 1]);
 });

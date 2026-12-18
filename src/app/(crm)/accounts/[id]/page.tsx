@@ -7,6 +7,7 @@ import { CompanyProfileControls, FitPicker, QualifiedCheckbox, TemperaturePicker
 import { PipelineSelect, QualificationChecklist } from "@/components/qualification-checklist";
 import { isActorMachine, MACHINE_KINDS, MACHINE_MAKES, machineHint, toQualification } from "@/lib/qualification";
 import { RemoveMachineButton } from "@/components/remove-machine";
+import { DeleteCompanyButton } from "@/components/delete-company";
 import { PIPELINES, pipelineStageOf, stageLabelOf } from "@/lib/rentals";
 import { ContactItem, Field, TONE } from "@/components/contact-item";
 import { SubmitButton } from "@/components/submit-button";
@@ -57,6 +58,9 @@ async function AccountData({ params }: { params: Params }) {
         </Link> /{" "}
         <Link href="/accounts" className="text-link hover:underline">Companies</Link> / {a.name}
       </nav>
+      <div className="flex justify-end -mt-3">
+        <DeleteCompanyButton id={a.id} name={a.name} />
+      </div>
 
       <header className="bg-card border border-line rounded-xl px-6 py-5 flex flex-wrap gap-5 justify-between items-start">
         <div className="flex flex-col gap-2.5 min-w-0">

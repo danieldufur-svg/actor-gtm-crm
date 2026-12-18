@@ -550,3 +550,13 @@ export async function importEnrAction(_prev: EnrImportResult, formData: FormData
   refresh();
   return { status: "done", ...stats };
 }
+
+/** Delete a company for good: its people, machines and timeline go with it. Then back to its pipeline. */
+export async function deleteCompany(accountId: string): Promise<void> {
+  if (!uuid.safeParse(accountId).success) return;
+  const db = await getDb();
+  const [a] = await db.delete(schema.accounts).where(eq(schema.accounts.id, accountId)).returning({ pipeline: schema.accounts.pipeline });
+  const { PIPELINES } = await import("@/lib/rentals");
+  const { redirect } = await import("next/navigation");
+  redirect(PIPELINES.find((p) => p.id === a?.pipeline)?.href ?? "/");
+}

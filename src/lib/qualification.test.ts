@@ -18,3 +18,11 @@ it("recognises excavators and wheel loaders from logged machines", () => {
   expect(machineHint([])).toBeNull();
   expect(machineHint([{ kind: "excavator", make: "Deere", model: "210G" }, { kind: "forklift", make: "Toyota", model: "8FGU25" }])).toBe("1 of 2 logged machines fit: Deere 210G");
 });
+
+it("keeps site qualification separate from the lead fit score", async () => {
+  const { SITE_QUALIFICATION_CRITERIA, isCriterion } = await import("./qualification");
+  expect(isCriterion("open_to_install")).toBe(true);
+  const q = toQualification({ repetitive: "yes", operator_data: "yes", open_to_install: "yes", open_to_purchase: "no" });
+  expect(fitSummary(q)).toMatchObject({ met: 1, failed: 0, total: QUALIFICATION_CRITERIA.length });
+  expect(fitSummary(q, SITE_QUALIFICATION_CRITERIA)).toEqual({ met: 2, failed: 1, unknown: 0, total: 3 });
+});

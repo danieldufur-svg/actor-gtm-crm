@@ -6,21 +6,32 @@
 /** Machine types Actor retrofits today. Used to pre-answer "runs machines Actor supports?" from logged machines. */
 export const ACTOR_MACHINE_TYPES = ["excavator", "wheel loader"] as const;
 
+/** Lead qualification: is this company a fit for Actor at all? */
 export const QUALIFICATION_CRITERIA = [
   { id: "repetitive", label: "Repetitive tasks on the job site?", hint: "Same cycle all day: mass excavation, trenching, loading trucks, moving stockpiles" },
-  { id: "actor_machines", label: "Runs machines Actor works on today?", hint: "Excavators or wheel loaders" },
+  { id: "actor_machines", label: "Runs machines Actor works on today?", hint: "Excavators or wheel loaders (Actor names the Cat 374 excavator and Cat 950M and 980 loaders)" },
   { id: "operator_shortage", label: "Short on operators?", hint: "Hiring operators, paying overtime, machines sitting idle" },
   { id: "multi_machine", label: "Two or more machines on one site?", hint: "One install pays off across a fleet" },
   { id: "decision_maker", label: "Talking to the decision-maker?", hint: "Owner, ops director or fleet manager" },
   { id: "long_project", label: "Work lined up for 3+ months?", hint: "Long enough to run a pilot" },
 ] as const;
 
-export type CriterionId = (typeof QUALIFICATION_CRITERIA)[number]["id"];
+/** Site qualification: will a deployment on their site work for both sides? */
+export const SITE_QUALIFICATION_CRITERIA = [
+  { id: "operator_data", label: "Will operator video data be relevant?", hint: "Skilled operators doing work Actor can learn from: repeated digging, loading, trenching" },
+  { id: "open_to_install", label: "Is the company open to an install?", hint: "Hardware and cameras going on one of their machines" },
+  { id: "open_to_purchase", label: "Is the company open to purchasing a unit in the future?", hint: "After a pilot, would they buy rather than just try" },
+] as const;
+
+export const LEAD_QUALIFICATION_CRITERIA = QUALIFICATION_CRITERIA;
+const ALL_CRITERIA = [...QUALIFICATION_CRITERIA, ...SITE_QUALIFICATION_CRITERIA];
+
+export type CriterionId = (typeof ALL_CRITERIA)[number]["id"];
 export type Answer = "yes" | "no";
 export type Qualification = Partial<Record<CriterionId, Answer>>;
 
 export function isCriterion(id: string): id is CriterionId {
-  return QUALIFICATION_CRITERIA.some((c) => c.id === id);
+  return ALL_CRITERIA.some((c) => c.id === id);
 }
 
 /** Read whatever is stored (jsonb, could be anything) into a clean set of answers. */
@@ -34,10 +45,11 @@ export function toQualification(raw: unknown): Qualification {
 
 export type FitSummary = { met: number; failed: number; unknown: number; total: number };
 
-export function fitSummary(q: Qualification): FitSummary {
-  const total = QUALIFICATION_CRITERIA.length;
-  const met = QUALIFICATION_CRITERIA.filter((c) => q[c.id] === "yes").length;
-  const failed = QUALIFICATION_CRITERIA.filter((c) => q[c.id] === "no").length;
+/** Counts for one checklist (lead qualification by default, which is what cards show as "fit n/6"). */
+export function fitSummary(q: Qualification, criteria: readonly { id: CriterionId }[] = QUALIFICATION_CRITERIA): FitSummary {
+  const total = criteria.length;
+  const met = criteria.filter((c) => q[c.id] === "yes").length;
+  const failed = criteria.filter((c) => q[c.id] === "no").length;
   return { met, failed, unknown: total - met - failed, total };
 }
 

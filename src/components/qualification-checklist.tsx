@@ -2,7 +2,7 @@
 
 import { useOptimistic, useTransition } from "react";
 import { setPipeline, setQualificationAnswer } from "@/app/actions";
-import { fitSummary, QUALIFICATION_CRITERIA, type Qualification } from "@/lib/qualification";
+import { fitSummary, QUALIFICATION_CRITERIA, SITE_QUALIFICATION_CRITERIA, type CriterionId, type Qualification } from "@/lib/qualification";
 import { PIPELINES } from "@/lib/rentals";
 
 const BTN = {
@@ -19,26 +19,61 @@ export function QualificationChecklist({ accountId, answers, machineHint }: { ac
     return next as Qualification;
   });
   const [, start] = useTransition();
-  const fit = fitSummary(q);
   const set = (id: string, v: "yes" | "no" | "") =>
     start(async () => {
       apply({ id, v });
       await setQualificationAnswer(accountId, id, v);
     });
-
+  const lead = fitSummary(q);
   return (
-    <section className="bg-white border border-line rounded-xl" aria-label="Qualification checklist">
+    <>
+      <Checklist
+        title="Lead qualification"
+        subtitle="Is this a fit for Actor? Answer what you know; leave the rest blank."
+        criteria={QUALIFICATION_CRITERIA}
+        q={q}
+        set={set}
+        machineHint={machineHint}
+        footer={lead.met >= 4 && lead.failed === 0 ? <>Looks like a fit. Tick <b>Qualified</b> at the top when you agree.</> : null}
+      />
+      <Checklist
+        title="Site qualification"
+        subtitle="Will a deployment on their site work for Actor and for them?"
+        criteria={SITE_QUALIFICATION_CRITERIA}
+        q={q}
+        set={set}
+        machineHint={null}
+        footer={fitSummary(q, SITE_QUALIFICATION_CRITERIA).met === SITE_QUALIFICATION_CRITERIA.length ? <>Site is ready for a pilot.</> : null}
+      />
+    </>
+  );
+}
+
+function Checklist({
+  title, subtitle, criteria, q, set, machineHint, footer,
+}: {
+  title: string;
+  subtitle: string;
+  criteria: readonly { id: CriterionId; label: string; hint: string }[];
+  q: Qualification;
+  set: (id: string, v: "yes" | "no" | "") => void;
+  machineHint: string | null;
+  footer: React.ReactNode;
+}) {
+  const fit = fitSummary(q, criteria);
+  return (
+    <section className="bg-white border border-line rounded-xl" aria-label={title}>
       <div className="flex flex-wrap gap-3 justify-between items-center px-5 py-4 border-b border-line">
         <div className="flex flex-col gap-0.5">
-          <h2 className="font-display text-lg font-semibold">Qualification</h2>
-          <span className="text-xs text-muted">Is this a fit for Actor? Answer what you know; leave the rest blank.</span>
+          <h2 className="font-display text-lg font-semibold">{title}</h2>
+          <span className="text-xs text-muted">{subtitle}</span>
         </div>
         <span className={`font-mono text-sm px-2.5 py-1 rounded-full ${fit.failed ? "bg-quiet-soft text-quiet" : fit.met === fit.total ? "bg-live-soft text-live" : "bg-[#EEF1F6]"}`}>
           {fit.met}/{fit.total} yes{fit.failed ? ` · ${fit.failed} no` : ""}
         </span>
       </div>
       <ul className="divide-y divide-line">
-        {QUALIFICATION_CRITERIA.map((c) => {
+        {criteria.map((c) => {
           const a = q[c.id];
           return (
             <li key={c.id} className="flex flex-wrap gap-3 items-center justify-between px-5 py-3">
@@ -66,9 +101,7 @@ export function QualificationChecklist({ accountId, answers, machineHint }: { ac
           );
         })}
       </ul>
-      {fit.met >= 4 && fit.failed === 0 && (
-        <p className="px-5 py-3 text-xs bg-live-soft text-live rounded-b-xl">Looks like a fit. Tick <b>Qualified</b> at the top when you agree.</p>
-      )}
+      {footer && <p className="px-5 py-3 text-xs bg-live-soft text-live rounded-b-xl">{footer}</p>}
     </section>
   );
 }

@@ -67,3 +67,8 @@ export function machineHint(machines: { kind?: string | null; make?: string | nu
     ? `${fits.length} of ${machines.length} logged machine${machines.length === 1 ? "" : "s"} fit: ${fits.map((m) => `${m.make} ${m.model}`.trim()).slice(0, 3).join(", ")}`
     : `None of the ${machines.length} logged machine${machines.length === 1 ? "" : "s"} is an excavator or wheel loader`;
 }
+
+/** Kinds offered when adding a machine. */
+export const MACHINE_KINDS = ["Excavator", "Mini excavator", "Wheel loader", "Skid steer", "Backhoe", "Dozer", "Haul truck", "Forklift", "Other"] as const;
+/** Common makes, suggested as you type (any make can be entered). */
+export const MACHINE_MAKES = ["Cat", "John Deere", "Komatsu", "Volvo", "Kubota", "Sany", "Kobelco", "Hitachi", "Bobcat", "Case", "Doosan / Develon", "Takeuchi", "Hyundai / HD Hyundai", "Liebherr", "JCB"] as const;

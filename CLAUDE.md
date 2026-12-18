@@ -47,8 +47,11 @@ heavy equipment (excavators, wheel loaders). The CRM tracks every deployment
   (`rental`, `/rentals`, Actor Fleet) with its own `rentalStage`: inquiry → quoted → booked → on_rent → returned
   (`src/lib/rentals.ts`). Switch a company between them from its page.
 - **Company type** (GC / subcontractor / warehouse …) and **size** (employee band) live in `src/lib/outreach.ts`.
-- **Qualification checklist** (`accounts.qualification`, questions in `src/lib/qualification.ts`): yes/no per
-  question on the company page, "fit n/6" on cards. It never ticks Qualified by itself.
+- **Qualification checklists** (`accounts.qualification`, questions in `src/lib/qualification.ts`): **Lead
+  qualification** (6 questions, "fit n/6" on cards) and **Site qualification** (operator data, open to install,
+  open to purchase), yes/no on the company page. Neither ticks Qualified by itself.
+- **Machines** are added on the company page (+ Add machine: kind, make, model, hours, how many); "Actor
+  machine" marks excavators and wheel loaders.
 - A company past the first stage never reads "Not contacted yet" (`contactedLine` in `src/lib/calls.ts`).
   Sample rows get made-up outreach dates on deploy (`src/integrations/samples`); real leads never do.
 

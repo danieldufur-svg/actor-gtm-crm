@@ -450,3 +450,37 @@ export async function removeContact(contactId: string): Promise<void> {
   if (c) await db.insert(schema.activities).values({ accountId: c.accountId, kind: "system", integration: "contacts", summary: `Removed contact: ${c.name}` });
   refresh();
 }
+
+const machineForm = z.object({
+  accountId: uuid,
+  kind: z.string().trim().max(40).optional().default(""),
+  make: z.string().trim().min(1).max(60),
+  model: z.string().trim().max(60).optional().default(""),
+  serial: z.string().trim().max(60).optional().default(""),
+  hours: z.string().trim().max(10).optional().default(""),
+  quantity: z.coerce.number().int().min(1).max(50).optional().default(1),
+});
+
+/** Add one or more of the same machine to a company (company page → + Add machine). */
+export async function addMachine(formData: FormData): Promise<void> {
+  const f = machineForm.parse(Object.fromEntries(formData));
+  const db = await getDb();
+  const hours = f.hours ? Number.parseInt(f.hours.replace(/[^\d]/g, ""), 10) : NaN;
+  const row = {
+    accountId: f.accountId, make: f.make, model: f.model || "", kind: f.kind || null,
+    serial: f.quantity === 1 ? f.serial || null : null, hourMeter: Number.isFinite(hours) ? hours : null,
+  };
+  await db.insert(schema.machines).values(Array.from({ length: f.quantity }, () => row));
+  const what = [f.make, f.model, f.kind && `(${f.kind.toLowerCase()})`].filter(Boolean).join(" ");
+  await db.insert(schema.activities).values({ accountId: f.accountId, kind: "system", integration: "machines", summary: `Added ${f.quantity > 1 ? `${f.quantity} × ` : ""}${what}` });
+  refresh();
+}
+
+/** Remove a machine (and its deployment record, if any). */
+export async function removeMachine(machineId: string): Promise<void> {
+  if (!uuid.safeParse(machineId).success) return;
+  const db = await getDb();
+  const [m] = await db.delete(schema.machines).where(eq(schema.machines.id, machineId)).returning({ accountId: schema.machines.accountId, make: schema.machines.make, model: schema.machines.model });
+  if (m) await db.insert(schema.activities).values({ accountId: m.accountId, kind: "system", integration: "machines", summary: `Removed machine: ${m.make} ${m.model}`.trim() });
+  refresh();
+}

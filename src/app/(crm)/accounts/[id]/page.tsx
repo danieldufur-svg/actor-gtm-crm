@@ -2,10 +2,11 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { addComment, addContact } from "@/app/actions";
+import { addComment, addContact, addMachine } from "@/app/actions";
 import { CompanyProfileControls, FitPicker, QualifiedCheckbox, TemperaturePicker } from "@/components/lead-controls";
 import { PipelineSelect, QualificationChecklist } from "@/components/qualification-checklist";
-import { machineHint, toQualification } from "@/lib/qualification";
+import { isActorMachine, MACHINE_KINDS, MACHINE_MAKES, machineHint, toQualification } from "@/lib/qualification";
+import { RemoveMachineButton } from "@/components/remove-machine";
 import { PIPELINES, rentalStageLabel } from "@/lib/rentals";
 import { ContactItem, Field, TONE } from "@/components/contact-item";
 import { SubmitButton } from "@/components/submit-button";
@@ -137,6 +138,73 @@ async function AccountData({ params }: { params: Params }) {
               <SubmitButton label="Save contact" pendingLabel="Saving…" primary />
             </form>
           </details>
+
+          <section className="bg-white border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-2.5" aria-label="Machines">
+            <div className="flex justify-between items-baseline gap-2">
+              <h2 className="font-display text-[17px] font-semibold">Machines</h2>
+              {d.machines.length > 0 && (
+                <span className="text-xs text-muted">
+                  {d.machines.length} logged · {d.machines.filter(isActorMachine).length} Actor works on
+                </span>
+              )}
+            </div>
+            {d.machines.length === 0 && <p className="text-sm text-muted">No machines logged yet.</p>}
+            {d.machines.map((m) => {
+              const dep = m.deployment;
+              const status = !dep ? "Not instrumented" : isStreaming(dep, now) ? "Streaming" : isQuiet(dep, now) ? "Quiet" : "Awaiting data";
+              const color = !dep ? "text-muted" : isStreaming(dep, now) ? "text-live" : isQuiet(dep, now) ? "text-quiet" : "text-[#7A5600]";
+              const name = `${m.make} ${m.model}`.trim();
+              return (
+                <div key={m.id} className="flex flex-col gap-0.5 text-[13px] border-b border-line last:border-0 pb-2 last:pb-0">
+                  <div className="flex justify-between gap-2">
+                    <span className="font-medium">
+                      {name}
+                      {isActorMachine(m) && <span className="ml-1.5 text-[11px] px-1.5 py-0.5 rounded bg-live-soft text-live font-normal">Actor machine</span>}
+                    </span>
+                    <span className={`${color} shrink-0`}>● {status}</span>
+                  </div>
+                  <div className="flex justify-between gap-2 text-xs text-muted">
+                    <span>{[m.kind, m.hourMeter != null && `${m.hourMeter.toLocaleString()} h`, m.serial && `S/N ${m.serial}`].filter(Boolean).join(" · ") || "\u00a0"}</span>
+                    {!dep && <RemoveMachineButton id={m.id} name={name} />}
+                  </div>
+                </div>
+              );
+            })}
+            <details className="group">
+              <summary className="cursor-pointer text-sm font-medium text-ink list-none">+ Add machine</summary>
+              <form action={addMachine} className="grid grid-cols-2 gap-2 mt-2.5">
+                <input type="hidden" name="accountId" value={a.id} />
+                <label className="flex flex-col gap-1 text-xs text-muted col-span-2">
+                  Kind
+                  <select name="kind" defaultValue="Excavator" className="h-9 rounded-md border border-line bg-white px-2 text-sm text-ink">
+                    {MACHINE_KINDS.map((k) => <option key={k}>{k}</option>)}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 text-xs text-muted">
+                  Make *
+                  <input name="make" required list="machine-makes" placeholder="Cat" className="h-9 rounded-md border border-line px-2 text-sm text-ink" />
+                </label>
+                <label className="flex flex-col gap-1 text-xs text-muted">
+                  Model
+                  <input name="model" placeholder="336" className="h-9 rounded-md border border-line px-2 text-sm text-ink" />
+                </label>
+                <label className="flex flex-col gap-1 text-xs text-muted">
+                  Hour meter
+                  <input name="hours" inputMode="numeric" placeholder="4,200" className="h-9 rounded-md border border-line px-2 text-sm text-ink" />
+                </label>
+                <label className="flex flex-col gap-1 text-xs text-muted">
+                  How many
+                  <input name="quantity" type="number" min={1} max={50} defaultValue={1} className="h-9 rounded-md border border-line px-2 text-sm text-ink" />
+                </label>
+                <label className="flex flex-col gap-1 text-xs text-muted col-span-2">
+                  Serial (optional)
+                  <input name="serial" className="h-9 rounded-md border border-line px-2 text-sm text-ink" />
+                </label>
+                <datalist id="machine-makes">{MACHINE_MAKES.map((mk) => <option key={mk} value={mk} />)}</datalist>
+                <div className="col-span-2"><SubmitButton label="Add machine" pendingLabel="Adding…" primary /></div>
+              </form>
+            </details>
+          </section>
         </section>
 
         <aside className="flex-[1_1_300px] min-w-0 flex flex-col gap-4">
@@ -183,23 +251,6 @@ async function AccountData({ params }: { params: Params }) {
               </div>
             ))}
           </section>
-
-          {d.machines.length > 0 && (
-            <section className="bg-white border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-2.5">
-              <h2 className="font-display text-[17px] font-semibold">Machines</h2>
-              {d.machines.map((m) => {
-                const dep = m.deployment;
-                const status = !dep ? "Not instrumented" : isStreaming(dep, now) ? "Streaming" : isQuiet(dep, now) ? "Quiet" : "Awaiting data";
-                const color = !dep ? "text-muted" : isStreaming(dep, now) ? "text-live" : isQuiet(dep, now) ? "text-quiet" : "text-[#7A5600]";
-                return (
-                  <div key={m.id} className="flex justify-between gap-2 text-[13px]">
-                    <span>{m.make} {m.model}</span>
-                    <span className={color}>● {status}</span>
-                  </div>
-                );
-              })}
-            </section>
-          )}
 
           {d.permits.length > 0 && (
             <section className="bg-white border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-2.5">

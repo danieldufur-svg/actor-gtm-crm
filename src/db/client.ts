@@ -7,13 +7,15 @@ export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
  * DATABASE_URL set → Postgres (Supabase in production).
  * Unset → embedded PGlite in .data/pglite, so the app runs with zero setup.
  */
-export async function createDb(): Promise<Db> {
-  const url = process.env.DATABASE_URL;
-  if (url) {
+export async function createDb(opts: { session?: boolean } = {}): Promise<Db> {
+  const raw = process.env.DATABASE_URL;
+  if (raw) {
     const { drizzle } = await import("drizzle-orm/postgres-js");
     const postgres = (await import("postgres")).default;
-    // prepare:false works with Supabase's poolers; a small pool suits serverless functions.
-    return drizzle(postgres(url, { prepare: false, max: 5 }), { schema }) as unknown as Db;
+    const url = opts.session ? raw : runtimeUrl(raw);
+    // prepare:false works with Supabase's poolers. One short-lived connection per serverless
+    // instance, released when idle, so many instances don't exhaust the pooler's client limit.
+    return drizzle(postgres(url, { prepare: false, max: 2, idle_timeout: 20, connect_timeout: 15 }), { schema }) as unknown as Db;
   }
   if (process.env.VERCEL) {
     // Vercel's filesystem is read-only, so the local PGlite fallback can't work there.
@@ -27,6 +29,24 @@ export async function createDb(): Promise<Db> {
   const { mkdirSync } = await import("node:fs");
   mkdirSync(dir, { recursive: true });
   return drizzle(new PGlite(dir), { schema }) as unknown as Db;
+}
+
+/**
+ * Supabase's Session pooler (port 5432) allows only a few clients at once, which serverless
+ * functions run out of ("max clients reached"). The app's queries go through the Transaction
+ * pooler on 6543 of the same host instead; migrations keep the session URL.
+ * Set DATABASE_POOL_MODE=session to turn this off.
+ */
+export function runtimeUrl(url: string): string {
+  if (process.env.DATABASE_POOL_MODE === "session") return url;
+  try {
+    const u = new URL(url);
+    if (u.hostname.endsWith(".pooler.supabase.com") && (u.port === "5432" || u.port === "")) {
+      u.port = "6543";
+      return u.toString();
+    }
+  } catch {}
+  return url;
 }
 
 /** Apply the SQL migrations in ./drizzle with the matching driver's migrator. */

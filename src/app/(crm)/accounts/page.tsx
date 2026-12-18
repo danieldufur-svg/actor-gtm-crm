@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { getAccounts } from "@/lib/queries";
 import { NewLeadButton, QualifiedCheckbox, TemperaturePicker } from "@/components/lead-controls";
 import { categoryLabel, companyTypeShort } from "@/lib/outreach";
-import { stageMeansContacted } from "@/lib/calls";
+import { outreachKindLabel, stageMeansContacted } from "@/lib/calls";
 import { formatAgo, STAGE_LABEL } from "@/lib/pipeline";
 
 type SearchParams = Promise<{ q?: string }>;
@@ -92,7 +92,7 @@ async function AccountsData({ searchParams }: { searchParams: SearchParams }) {
                     <>
                       <div>{formatAgo(a.lastContacted.at, now)}</div>
                       <div className="text-xs text-muted">
-                        {a.lastContacted.kind === "email" ? "Cold email" : a.lastContacted.kind === "gift_basket" ? "Gift basket" : a.lastContacted.kind === "job_application" ? "Via job posting" : "Call"}
+                        {outreachKindLabel(a.lastContacted.kind) ?? "Call"}
                         {a.lastContacted.contactName ? ` · ${a.lastContacted.contactName}` : ""}
                       </div>
                     </>

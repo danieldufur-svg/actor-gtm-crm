@@ -1,6 +1,7 @@
 import Papa from "papaparse";
 import { accountType, leadSource } from "@/db/schema";
 import { fallbackCompany } from "./inbound";
+import { toCallOutcome, toOutreachKind, type CallOutcome, type OutreachKind } from "./calls";
 import { toCompanySize, toCompanyType, type CompanySize } from "./outreach";
 import { toCategory, toMedium, toQualified, toTemperature, type ContactMedium, type ProspectCategory, type Temperature } from "./outreach";
 
@@ -24,6 +25,11 @@ export type LeadRow = {
   email?: string;
   phone?: string;
   notes?: string;
+  /** The visit or call you made: logged on the timeline with its outcome. */
+  touch?: OutreachKind;
+  outcome?: CallOutcome;
+  touchedOn?: string;
+  nextStep?: string;
 };
 
 /** Header aliases, so whatever spreadsheet you've been keeping imports as-is. */
@@ -44,6 +50,10 @@ const ALIASES: Record<keyof LeadRow, string[]> = {
   email: ["email", "e-mail", "email address", "email_address", "work email", "work_email"],
   phone: ["phone", "phone number", "phone_number", "mobile", "cell", "work phone number", "work_phone_number"],
   notes: ["notes", "note", "comments", "comment", "message", "how can we help?", "what can we help with?", "details"],
+  touch: ["how reached", "how", "reached via", "touch", "contact method", "outreach type", "visit or call"],
+  outcome: ["outcome", "result", "how it went", "call outcome", "status"],
+  touchedOn: ["date", "contacted on", "visited on", "called on", "date contacted", "last contacted"],
+  nextStep: ["next step", "next steps", "next", "follow up", "follow-up", "next action"],
 };
 
 const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
@@ -135,6 +145,10 @@ export function parseLeadsCsv(csv: string, opts: { inbound?: boolean } = {}): Pa
       email: get("email"),
       phone: get("phone"),
       notes: get("notes"),
+      touch: toOutreachKind(get("touch")) ?? undefined,
+      outcome: toCallOutcome(get("outcome")) ?? undefined,
+      touchedOn: get("touchedOn"),
+      nextStep: get("nextStep"),
     });
   });
 

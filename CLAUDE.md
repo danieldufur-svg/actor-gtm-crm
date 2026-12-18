@@ -39,7 +39,7 @@ heavy equipment (excavators, wheel loaders). The CRM tracks every deployment
 - **Stage moves** happen by drag-and-drop or "Move to" on the board, only between Sourced, Contacted,
   Site visit and Closed (`canMoveTo` in `src/lib/pipeline.ts`). A deal with no real touch (anything but
   `system` activities) for 14 days is flagged quiet. Cards show machines (fleet size or machines logged).
-- **Outreach** is an activity with `kind` call / email / gift_basket, a `contactId` and an `outcome`
+- **Outreach** is an activity with `kind` call / email / gift_basket / walk_up (Walk-in), a `contactId` and an `outcome`
   (`src/lib/calls.ts`). Per person it rolls up to not contacted / reached out / talked.
   Hearing back for the first time moves an account from Sourced to Contacted.
 
@@ -72,7 +72,7 @@ Pipeline stages (Demos pipeline), in order: `sourced → contacted → site_visi
 - `npm run db:generate` — create a migration after editing `src/db/schema.ts`
 - `npm run db:migrate` — apply migrations
 - `npm run db:seed` — load sample data (clearly labelled sample)
-- `npm run import:leads -- path/to/leads.csv` — import the real lead list (hosted app: the **Import leads** page, .csv or .xlsx; template at `public/lead-template.csv`)
+- `npm run import:leads -- path/to/leads.csv` — import the real lead list (optional columns How reached / Outcome / Next step log the visit or call; one row per person, same company repeated is fine) (hosted app: the **Import leads** page, .csv or .xlsx; template at `public/lead-template.csv`)
 - `npm run sync:permits` — permit signals (`PERMITS_MODE=mock` replays recorded real data offline)
 - `npm run import:cslb -- list.xlsx [--as-leads]` — CSLB list by classification + county
 - `npm run import:vcf -- contacts.vcf [--dry-run]` — business contacts from a phone export

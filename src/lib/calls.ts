@@ -4,10 +4,40 @@ export const OUTREACH_KINDS = [
   { id: "email", label: "Cold email", medium: "cold_email" },
   { id: "gift_basket", label: "Gift basket", medium: "gift_basket" },
   { id: "job_application", label: "Via job posting", medium: "job_application" },
+  { id: "walk_up", label: "Walk-in", medium: "walk_in" },
 ] as const;
 export type OutreachKind = (typeof OUTREACH_KINDS)[number]["id"];
 export const OUTREACH_KIND_IDS = OUTREACH_KINDS.map((k) => k.id) as OutreachKind[];
 export const isOutreachKind = (v: unknown): v is OutreachKind => OUTREACH_KINDS.some((k) => k.id === v);
+/** Read how a spreadsheet says you reached them ("walk in", "cold call", "emailed"...). */
+export function toOutreachKind(v?: string | null): OutreachKind | null {
+  const s = (v ?? "").toLowerCase();
+  if (!s.trim()) return null;
+  if (/walk|in person|in-person|visit|stopped by|drop(ped)? in/.test(s)) return "walk_up";
+  if (/gift|basket/.test(s)) return "gift_basket";
+  if (/job|posting|application/.test(s)) return "job_application";
+  if (/call|phone|voicemail|\bvm\b/.test(s)) return "call";
+  if (/e-?mail/.test(s)) return "email";
+  return null;
+}
+
+/** Read an outcome written in plain words ("left voicemail", "talked to receptionist", "not interested"). */
+export function toCallOutcome(v?: string | null): CallOutcome | null {
+  const s = (v ?? "").toLowerCase().replace(/_/g, " ");
+  if (!s.trim()) return null;
+  const exact = CALL_OUTCOMES.find((o) => o.id.replace(/_/g, " ") === s || o.label.toLowerCase() === s);
+  if (exact) return exact.id;
+  if (/meeting|booked|demo set|scheduled/.test(s)) return "meeting_booked";
+  if (/voice ?mail|\bvm\b|left (a )?message/.test(s)) return "voicemail";
+  if (/no answer|didn.?t answer|no one/.test(s)) return "no_answer";
+  if (/not interested|lost|no fit|don.?t (really )?(work|need)/.test(s)) return "not_interested";
+  if (/wrong number/.test(s)) return "wrong_number";
+  if (/call (me |us )?back|callback|follow.?up|referred|(will|would|'d|’d|'ll|’ll) call|call if/.test(s)) return "callback";
+  if (/replied|wrote back/.test(s)) return "replied";
+  if (/talked|spoke|connected|met|open to|interested/.test(s)) return "connected";
+  return null;
+}
+
 export const outreachKindLabel = (id?: string | null) => OUTREACH_KINDS.find((k) => k.id === id)?.label ?? null;
 
 /** Outreach outcomes. Add one here and it shows up in the form and filters. */

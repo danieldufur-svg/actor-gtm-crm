@@ -10,6 +10,7 @@ export const CONTACT_MEDIUMS = [
   { id: "cold_call", label: "Cold call" },
   { id: "gift_basket", label: "Gift basket" },
   { id: "job_application", label: "Via job posting" },
+  { id: "walk_in", label: "Walk-in" },
 ] as const;
 
 export type ProspectCategory = (typeof PROSPECT_CATEGORIES)[number]["id"];
@@ -30,6 +31,7 @@ export function toMedium(v?: string | null): ContactMedium | null {
   if (!v) return null;
   const s = slug(v);
   if (s.includes("gift") || s.includes("basket")) return "gift_basket";
+  if (s.includes("walk") || s.includes("in_person") || s.includes("visit")) return "walk_in";
   if (s.includes("job") || s.includes("application") || s.includes("posting")) return "job_application";
   if (s.includes("call") || s.includes("phone")) return "cold_call";
   if (s.includes("email") || s.includes("e_mail") || s === "mail") return "cold_email";

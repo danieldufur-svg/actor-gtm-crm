@@ -15,7 +15,7 @@ export async function createDb(opts: { session?: boolean } = {}): Promise<Db> {
     const url = opts.session ? raw : runtimeUrl(raw);
     // prepare:false works with Supabase's poolers. One short-lived connection per serverless
     // instance, released when idle, so many instances don't exhaust the pooler's client limit.
-    return drizzle(postgres(url, { prepare: false, max: 2, idle_timeout: 20, connect_timeout: 15 }), { schema }) as unknown as Db;
+    return drizzle(postgres(url, { prepare: false, max: 5, idle_timeout: 20, connect_timeout: 15 }), { schema }) as unknown as Db;
   }
   if (process.env.VERCEL) {
     // Vercel's filesystem is read-only, so the local PGlite fallback can't work there.
@@ -35,10 +35,11 @@ export async function createDb(opts: { session?: boolean } = {}): Promise<Db> {
  * Supabase's Session pooler (port 5432) allows only a few clients at once, which serverless
  * functions run out of ("max clients reached"). The app's queries go through the Transaction
  * pooler on 6543 of the same host instead; migrations keep the session URL.
- * Set DATABASE_POOL_MODE=session to turn this off.
+ * Only when DATABASE_POOL_MODE=transaction is set.
  */
 export function runtimeUrl(url: string): string {
-  if (process.env.DATABASE_POOL_MODE === "session") return url;
+  // Off unless asked for: switching ports made live queries hang (Dec 18). Opt in with DATABASE_POOL_MODE=transaction.
+  if (process.env.DATABASE_POOL_MODE !== "transaction") return url;
   try {
     const u = new URL(url);
     if (u.hostname.endsWith(".pooler.supabase.com") && (u.port === "5432" || u.port === "")) {

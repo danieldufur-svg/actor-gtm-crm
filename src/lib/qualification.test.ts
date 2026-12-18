@@ -26,3 +26,14 @@ it("keeps site qualification separate from the lead fit score", async () => {
   expect(fitSummary(q)).toMatchObject({ met: 1, failed: 0, total: QUALIFICATION_CRITERIA.length });
   expect(fitSummary(q, SITE_QUALIFICATION_CRITERIA)).toEqual({ met: 2, failed: 1, unknown: 0, total: 3 });
 });
+
+it("reads a pasted machine list", async () => {
+  const { parseMachineLines } = await import("./qualification");
+  expect(parseMachineLines("Excavator, Cat 336\nWheel loader, Cat 950 GC\n\nCat 262D3 x3\n2 × John Deere 210G\nnonsense", { kind: undefined })).toEqual([
+    { kind: "Excavator", make: "Cat", model: "336", quantity: 1 },
+    { kind: "Wheel loader", make: "Cat", model: "950 GC", quantity: 1 },
+    { kind: null, make: "Cat", model: "262D3", quantity: 3 },
+    { kind: null, make: "John Deere", model: "210G", quantity: 2 },
+  ]);
+  expect(parseMachineLines("320 GC", { make: "Cat", kind: "Excavator" })).toEqual([{ kind: "Excavator", make: "Cat", model: "320 GC", quantity: 1 }]);
+});

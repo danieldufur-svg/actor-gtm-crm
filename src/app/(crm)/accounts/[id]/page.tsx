@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { addComment, addContact, addMachine } from "@/app/actions";
+import { addComment, addContact, addMachine, addMachinesBulk } from "@/app/actions";
 import { CompanyProfileControls, FitPicker, QualifiedCheckbox, TemperaturePicker } from "@/components/lead-controls";
 import { PipelineSelect, QualificationChecklist } from "@/components/qualification-checklist";
 import { isActorMachine, MACHINE_KINDS, MACHINE_MAKES, machineHint, toQualification } from "@/lib/qualification";
@@ -206,6 +206,14 @@ async function AccountData({ params }: { params: Params }) {
                 </label>
                 <datalist id="machine-makes">{MACHINE_MAKES.map((mk) => <option key={mk} value={mk} />)}</datalist>
                 <div className="col-span-2"><SubmitButton label="Add machine" pendingLabel="Adding…" primary /></div>
+              </form>
+              <form action={addMachinesBulk} className="flex flex-col gap-2 mt-3 pt-3 border-t border-line">
+                <input type="hidden" name="accountId" value={a.id} />
+                <label className="flex flex-col gap-1 text-xs text-muted">
+                  Or paste a list, one per line
+                  <textarea name="list" rows={4} placeholder={"Excavator, Cat 336\nWheel loader, Cat 950 GC\nCat 262D3 x3"} className="rounded-md border border-line px-2 py-1.5 text-sm text-ink font-mono" />
+                </label>
+                <div><SubmitButton label="Add all" pendingLabel="Adding…" /></div>
               </form>
             </details>
           </section>

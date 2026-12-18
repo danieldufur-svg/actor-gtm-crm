@@ -72,3 +72,36 @@ export function machineHint(machines: { kind?: string | null; make?: string | nu
 export const MACHINE_KINDS = ["Excavator", "Mini excavator", "Wheel loader", "Skid steer", "Backhoe", "Dozer", "Haul truck", "Forklift", "Other"] as const;
 /** Common makes, suggested as you type (any make can be entered). */
 export const MACHINE_MAKES = ["Cat", "John Deere", "Komatsu", "Volvo", "Kubota", "Sany", "Kobelco", "Hitachi", "Bobcat", "Case", "Doosan / Develon", "Takeuchi", "Hyundai / HD Hyundai", "Liebherr", "JCB"] as const;
+
+/**
+ * Parse a pasted machine list, one per line: "Kind, Make Model" or "Make Model" (kind then
+ * guessed from the model), optionally "x3" or "3 ×" for several. Blank and junk lines are skipped.
+ */
+export function parseMachineLines(text: string, defaults: { make?: string; kind?: string } = {}): { kind: string | null; make: string; model: string; quantity: number }[] {
+  const out: { kind: string | null; make: string; model: string; quantity: number }[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    let line = raw.trim();
+    if (!line) continue;
+    let quantity = 1;
+    const q = line.match(/^(\d{1,2})\s*[x×]\s+(.*)$/i) || line.match(/^(.*?)\s+[x×]\s*(\d{1,2})$/i);
+    if (q) {
+      const n = Number(/^\d/.test(q[1]) ? q[1] : q[2]);
+      line = (/^\d/.test(q[1]) ? q[2] : q[1]).trim();
+      quantity = Math.max(1, Math.min(50, n));
+    }
+    let kind: string | null = null;
+    const comma = line.indexOf(",");
+    if (comma > 0) {
+      const first = line.slice(0, comma).trim();
+      const hit = MACHINE_KINDS.find((k) => k.toLowerCase() === first.toLowerCase());
+      if (hit) { kind = hit; line = line.slice(comma + 1).trim(); }
+    }
+    if (!line) continue;
+    const make = MACHINE_MAKES.find((m) => line.toLowerCase().startsWith(m.toLowerCase() + " "));
+    const model = make ? line.slice(make.length).trim() : line;
+    const finalMake = make ?? defaults.make ?? "";
+    if (!finalMake || !model) continue;
+    out.push({ kind: kind ?? defaults.kind ?? null, make: finalMake, model, quantity });
+  }
+  return out;
+}

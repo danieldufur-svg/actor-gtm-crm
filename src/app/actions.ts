@@ -505,3 +505,18 @@ export async function removeMachine(machineId: string): Promise<void> {
   if (m) await db.insert(schema.activities).values({ accountId: m.accountId, kind: "system", integration: "machines", summary: `Removed machine: ${m.make} ${m.model}`.trim() });
   refresh();
 }
+
+/** "Paste a list" under + Add machine: one machine per line. */
+export async function addMachinesBulk(formData: FormData): Promise<void> {
+  const accountId = String(formData.get("accountId") ?? "");
+  const text = String(formData.get("list") ?? "").slice(0, 20000);
+  if (!uuid.safeParse(accountId).success || !text.trim()) return;
+  const { parseMachineLines } = await import("@/lib/qualification");
+  const items = parseMachineLines(text).slice(0, 300);
+  if (!items.length) return;
+  const db = await getDb();
+  await db.insert(schema.machines).values(items.flatMap((m) => Array.from({ length: m.quantity }, () => ({ accountId, make: m.make, model: m.model, kind: m.kind }))));
+  const total = items.reduce((n, m) => n + m.quantity, 0);
+  await db.insert(schema.activities).values({ accountId, kind: "system", integration: "machines", summary: `Added ${total} machines from a pasted list` });
+  refresh();
+}

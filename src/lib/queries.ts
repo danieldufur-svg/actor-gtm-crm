@@ -423,7 +423,7 @@ export async function getAccounts(q?: string) {
   const byAccount = new Map<string, ContactRow[]>();
   for (const c of all) byAccount.set(c.accountId, [...(byAccount.get(c.accountId) ?? []), c]);
   const needle = q?.trim().toLowerCase();
-  return accts
+  return hotFirst(accts)
     .filter((a) => !needle || [a.name, a.city ?? ""].some((v) => v.toLowerCase().includes(needle)))
     .map((a) => {
       const people = byAccount.get(a.id) ?? [];

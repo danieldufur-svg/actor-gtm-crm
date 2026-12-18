@@ -4,7 +4,7 @@ import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Actor GTM CRM (prototype)",
+  title: "Actor Labs GTM CRM (prototype)",
   description: "Lead-to-live pipeline for heavy-equipment deployments. Prototype with sample data.",
   robots: { index: false, follow: false },
 };

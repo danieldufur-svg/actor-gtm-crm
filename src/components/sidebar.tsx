@@ -12,8 +12,8 @@ export function Sidebar() {
       <div className="flex items-center gap-2.5">
         <div className="size-6 rounded-md bg-ink" aria-hidden="true" />
         <div className="flex flex-col leading-tight">
-          <span className="font-display text-[16px]">Actor GTM</span>
-          <span className="text-[11px] text-muted">CRM prototype</span>
+          <span className="font-display text-[16px]">Actor Labs GTM CRM</span>
+          <span className="text-[11px] text-muted">Prototype · not an official Actor product</span>
         </div>
       </div>
       <Suspense fallback={<NavLinks static />}>

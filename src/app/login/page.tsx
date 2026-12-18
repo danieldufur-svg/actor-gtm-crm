@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { safeNext } from "@/lib/session";
 
-export const metadata = { title: "Sign in · Actor GTM CRM" };
+export const metadata = { title: "Sign in · Actor Labs GTM CRM" };
 
 type SearchParams = Promise<{ next?: string; error?: string }>;
 
@@ -22,7 +22,7 @@ async function LoginForm({ searchParams }: { searchParams: SearchParams }) {
       <form method="post" action="/api/login" className="w-full max-w-sm bg-white border border-line rounded-xl p-6 flex flex-col gap-4">
         <div className="flex items-center gap-2.5">
           <span className="w-6 h-6 rounded-md bg-ink" aria-hidden />
-          <span className="font-display text-[16px]">Actor GTM</span>
+          <span className="font-display text-[16px]">Actor Labs GTM CRM</span>
         </div>
         <h1 className="font-display text-2xl font-semibold">Sign in</h1>
         <input type="hidden" name="next" value={next} />

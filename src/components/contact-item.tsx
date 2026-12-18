@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { logCall } from "@/app/actions";
 import { SubmitButton } from "@/components/submit-button";
+import { RemoveContactButton } from "@/components/remove-contact";
 import type { ContactRow } from "@/lib/queries";
 import {
   CALL_OUTCOMES,
@@ -56,6 +57,7 @@ export function ContactItem({ c, now, showCompany = true }: { c: ContactRow; now
               </>
             )}
           </span>
+          <RemoveContactButton id={c.id} name={c.name} />
         </div>
 
         <div className="flex flex-col gap-0.5 text-[13px] min-w-0 break-words">

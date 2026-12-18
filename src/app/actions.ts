@@ -441,3 +441,12 @@ export async function removeSamplesAction(formData: FormData): Promise<void> {
   await removeSampleCompanies(await getDb(), pipeline);
   refresh();
 }
+
+/** Remove a person. Their past calls and visits stay on the company's timeline, just no longer linked to them. */
+export async function removeContact(contactId: string): Promise<void> {
+  if (!uuid.safeParse(contactId).success) return;
+  const db = await getDb();
+  const [c] = await db.delete(schema.contacts).where(eq(schema.contacts.id, contactId)).returning({ name: schema.contacts.name, accountId: schema.contacts.accountId });
+  if (c) await db.insert(schema.activities).values({ accountId: c.accountId, kind: "system", integration: "contacts", summary: `Removed contact: ${c.name}` });
+  refresh();
+}

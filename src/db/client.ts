@@ -15,7 +15,7 @@ export async function createDb(opts: { session?: boolean } = {}): Promise<Db> {
     const url = opts.session ? raw : runtimeUrl(raw);
     // prepare:false works with Supabase's poolers. One short-lived connection per serverless
     // instance, released when idle, so many instances don't exhaust the pooler's client limit.
-    return drizzle(postgres(url, { prepare: false, max: 5, idle_timeout: 20, connect_timeout: 15 }), { schema }) as unknown as Db;
+    return drizzle(postgres(url, { prepare: false, max: opts.session ? 1 : 2, idle_timeout: 5, max_lifetime: 60 * 5, connect_timeout: 15 }), { schema }) as unknown as Db;
   }
   if (process.env.VERCEL) {
     // Vercel's filesystem is read-only, so the local PGlite fallback can't work there.

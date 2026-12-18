@@ -10,7 +10,7 @@ export function Sidebar() {
   return (
     <nav className="flex-[1_1_232px] max-w-full bg-panel text-ink border-r border-line px-[18px] py-6 flex flex-col gap-7">
       <div className="flex items-center gap-2.5">
-        <div className="size-6 rounded-md bg-ink" aria-hidden="true" />
+        <div className="size-6 shrink-0 rounded-md bg-ink" aria-hidden="true" />
         <div className="flex flex-col leading-tight">
           <span className="font-display text-[16px]">Actor Labs GTM CRM</span>
           <span className="text-[11px] text-muted">Prototype · not an official Actor product</span>

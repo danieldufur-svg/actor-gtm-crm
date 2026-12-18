@@ -44,7 +44,7 @@ async function ContactsData({ searchParams }: { searchParams: SearchParams }) {
     return s ? `/contacts?${s}` : "/contacts";
   };
   const chip = (active: boolean) =>
-    `px-3 h-8 inline-flex items-center rounded-full border text-[13px] ${active ? "bg-ink text-white border-ink" : "bg-white border-line hover:bg-ground"}`;
+    `px-3 h-8 inline-flex items-center rounded-full border text-[13px] ${active ? "bg-brand text-white border-brand" : "bg-white border-line hover:bg-ground"}`;
 
   return (
     <>
@@ -77,7 +77,7 @@ async function ContactsData({ searchParams }: { searchParams: SearchParams }) {
             placeholder="Name, company, phone, email"
             className="h-9 w-64 rounded-md border border-line bg-white px-3 text-sm"
           />
-          <button className="h-9 px-3 rounded-md bg-ink text-white text-sm font-medium">Search</button>
+          <button className="h-9 px-3 rounded-md bg-brand hover:bg-brand-dark text-white text-sm font-medium">Search</button>
         </form>
       </section>
 

@@ -104,7 +104,7 @@ async function JobsData({ searchParams }: { searchParams: SearchParams }) {
   const postings = equipment ? all.filter((p) => isEquipmentOperatorTitle(p.title)) : all;
   const equipmentCount = (await getJobPostings()).postings.filter((p) => isEquipmentOperatorTitle(p.title)).length;
   const chip = (active: boolean) =>
-    `px-3 h-8 inline-flex items-center rounded-full border text-[13px] ${active ? "bg-ink text-white border-ink" : "bg-white border-line hover:bg-ground"}`;
+    `px-3 h-8 inline-flex items-center rounded-full border text-[13px] ${active ? "bg-brand text-white border-brand" : "bg-white border-line hover:bg-ground"}`;
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
 
   return (

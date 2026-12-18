@@ -161,7 +161,7 @@ export function NewLeadButton({ pipeline = "demo" }: { pipeline?: "demo" | "rent
   const field = "h-10 rounded-md border border-line bg-white px-2.5 text-[15px] text-ink";
   return (
     <details ref={details} className="group relative">
-      <summary className="list-none cursor-pointer h-11 px-5 inline-flex items-center rounded-lg bg-ink text-white text-sm font-semibold hover:opacity-90">
+      <summary className="list-none cursor-pointer h-11 px-5 inline-flex items-center rounded-lg bg-brand text-white text-sm font-semibold hover:bg-brand-dark">
         {pipeline === "rental" ? "+ New rental customer" : "+ New lead"}
       </summary>
       <div className="absolute right-0 top-[52px] z-40 w-[min(640px,calc(100vw-32px))] bg-white border border-line rounded-xl shadow-xl p-5 flex flex-col gap-3">
@@ -239,7 +239,7 @@ export function NewLeadButton({ pipeline = "demo" }: { pipeline?: "demo" | "rent
             <textarea name="comment" rows={3} className="rounded-md border border-line bg-white px-2.5 py-2 text-[15px] text-ink" placeholder="Where you found them, what they need, what's next" />
           </label>
           <div className="col-span-full flex flex-wrap items-center gap-3">
-            <button disabled={pending} className="h-10 px-5 rounded-md bg-ink text-white text-sm font-semibold disabled:opacity-60">
+            <button disabled={pending} className="h-10 px-5 rounded-md bg-brand hover:bg-brand-dark text-white text-sm font-semibold disabled:opacity-60">
               {pending ? "Saving…" : "Add lead"}
             </button>
             {state.status === "error" && <span role="alert" className="text-sm text-quiet">{state.message}</span>}

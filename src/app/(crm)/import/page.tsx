@@ -74,7 +74,7 @@ export default function ImportPage() {
         <code className="text-[12px] bg-ground rounded px-2 py-1.5 break-all">{ENR_LINK}</code>
         <div className="flex flex-wrap gap-3 items-center">
           {landingPageEnabled() ? (
-          <Link href={ENR_LINK} className="h-10 px-4 inline-flex items-center rounded-md bg-ink text-white text-sm font-semibold">
+          <Link href={ENR_LINK} className="h-10 px-4 inline-flex items-center rounded-md bg-brand hover:bg-brand-dark text-white text-sm font-semibold">
             Open the landing page
           </Link>
           ) : (

@@ -230,7 +230,7 @@ function FilterBar({ filter, mediumCounts }: { filter: PipelineFilter; mediumCou
     return s ? `/?${s}` : "/";
   };
   const chip = (active: boolean) =>
-    `px-3 h-8 inline-flex items-center rounded-full border text-[13px] ${active ? "bg-ink text-white border-ink" : "bg-white border-line hover:bg-ground"}`;
+    `px-3 h-8 inline-flex items-center rounded-full border text-[13px] ${active ? "bg-brand text-white border-brand" : "bg-white border-line hover:bg-ground"}`;
   return (
     <section className="flex flex-wrap gap-x-8 gap-y-3" aria-label="Pipeline filters">
       <div className="flex flex-wrap items-center gap-2">

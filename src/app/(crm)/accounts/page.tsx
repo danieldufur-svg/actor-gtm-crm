@@ -22,7 +22,7 @@ export default function AccountsPage({ searchParams }: { searchParams: SearchPar
         <form action="/accounts" className="flex gap-2">
           <label className="sr-only" htmlFor="q">Search companies</label>
           <input id="q" name="q" placeholder="Company or city" className="h-9 w-56 rounded-md border border-line bg-white px-3 text-sm" />
-          <button className="h-9 px-3 rounded-md bg-ink text-white text-sm font-medium">Search</button>
+          <button className="h-9 px-3 rounded-md bg-brand hover:bg-brand-dark text-white text-sm font-medium">Search</button>
         </form>
         </div>
       </header>

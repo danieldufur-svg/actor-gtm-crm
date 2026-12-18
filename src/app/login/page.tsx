@@ -38,7 +38,7 @@ async function LoginForm({ searchParams }: { searchParams: SearchParams }) {
           />
         </label>
         {sp.error && <p className="text-sm text-quiet" role="alert">That password didn&apos;t match. Try again.</p>}
-        <button type="submit" className="h-11 rounded-md bg-ink text-white font-semibold">Sign in</button>
+        <button type="submit" className="h-11 rounded-md bg-brand hover:bg-brand-dark text-white font-semibold">Sign in</button>
         <p className="text-xs text-muted">You stay signed in on this device for 30 days.</p>
       </form>
   );

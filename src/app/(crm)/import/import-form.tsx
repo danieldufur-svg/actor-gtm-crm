@@ -20,7 +20,7 @@ export function ImportForm({ channel, label = "Import leads" }: { channel?: stri
             className="text-sm text-ink file:mr-3 file:h-10 file:px-4 file:rounded-md file:border file:border-line file:bg-white file:font-semibold"
           />
         </label>
-        <button disabled={pending} className="h-10 px-5 rounded-md bg-ink text-white text-sm font-semibold disabled:opacity-60">
+        <button disabled={pending} className="h-10 px-5 rounded-md bg-brand hover:bg-brand-dark text-white text-sm font-semibold disabled:opacity-60">
           {pending ? "Importing…" : label}
         </button>
       </form>

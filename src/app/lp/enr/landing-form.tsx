@@ -34,7 +34,7 @@ export function LandingForm({ utm }: { utm: Record<string, string> }) {
       <label className="flex flex-col gap-1 text-sm col-span-full">Anything we should know?<textarea name="message" rows={3} className="rounded-lg border border-line bg-white px-3 py-2 text-[16px] text-ink" /></label>
       <p className="col-span-full text-xs text-muted">An email or phone number is required so we can reply.</p>
       <div className="col-span-full flex items-center gap-3">
-        <button disabled={pending} className="h-12 px-6 rounded-lg bg-ink text-white font-semibold disabled:opacity-60">{pending ? "Sending…" : "Request a demo"}</button>
+        <button disabled={pending} className="h-12 px-6 rounded-lg bg-brand hover:bg-brand-dark text-white font-semibold disabled:opacity-60">{pending ? "Sending…" : "Request a demo"}</button>
         {state.status === "error" && <span role="alert" className="text-sm text-quiet">{state.message}</span>}
       </div>
     </form>

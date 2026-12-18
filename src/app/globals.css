@@ -16,6 +16,8 @@
   --color-quiet: #b4231b;
   --color-quiet-soft: #fdecea;
   --color-link: #141414;
+  --color-brand: #2563eb; /* buttons and selected filters */
+  --color-brand-dark: #1d4ed8;
 
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --font-display: "Inter Variable", system-ui, sans-serif;

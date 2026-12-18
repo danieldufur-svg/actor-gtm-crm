@@ -7,7 +7,7 @@ import { accounts, syncRuns } from "@/db/schema";
  * openings, which cascade). Real leads are never touched: only rows flagged isSample.
  * Deploys never re-add them: the sample steps only run once per database.
  */
-export async function removeSampleCompanies(db: Db, pipeline: "demo" | "rental" = "demo"): Promise<string[]> {
+export async function removeSampleCompanies(db: Db, pipeline: "demo" | "rental" | "sales" = "demo"): Promise<string[]> {
   const gone = await db
     .delete(accounts)
     .where(and(eq(accounts.isSample, true), eq(accounts.pipeline, pipeline)))

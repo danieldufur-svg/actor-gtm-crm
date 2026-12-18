@@ -270,7 +270,7 @@ const leadForm = z.object({
   source: z.enum(["manual_import", "website_demo", "instagram_ad", "enr_ad", "walk_up", "referral", "dealer_network"]).optional().default("manual_import"),
   type: z.string().optional().default(""),
   size: z.string().optional().default(""),
-  pipeline: z.enum(["demo", "rental"]).optional().default("demo"),
+  pipeline: z.enum(["demo", "rental", "sales"]).optional().default("demo"),
 });
 
 /** "+ New lead": a company and the person to reach there, in one step. */
@@ -396,6 +396,23 @@ export async function moveRentalStage(accountId: string, to: string): Promise<Mo
   return { ok: true, message: `${account.name} → ${rentalStageLabel(to)}` };
 }
 
+/** Sales pipeline board: drag or "Move to" between Prospect, Qualified, Proposal sent, Negotiation, Won and Lost. */
+export async function moveSalesStage(accountId: string, to: string): Promise<MoveResult> {
+  const { isStageOf, stageLabelOf } = await import("@/lib/rentals");
+  if (!uuid.safeParse(accountId).success || !isStageOf("sales", to)) return { ok: false, message: "That move isn't valid." };
+  const db = await getDb();
+  const [account] = await db.select().from(schema.accounts).where(eq(schema.accounts.id, accountId)).limit(1);
+  if (!account) return { ok: false, message: "Company not found." };
+  if (account.salesStage === to) return { ok: false, message: "Already in that stage" };
+  await db.update(schema.accounts).set({ salesStage: to, updatedAt: new Date() }).where(eq(schema.accounts.id, accountId));
+  await db.insert(schema.activities).values({
+    accountId, kind: "system", integration: "pipeline",
+    summary: `Sales stage moved: ${stageLabelOf("sales", account.salesStage)} → ${stageLabelOf("sales", to)}`,
+  });
+  refresh();
+  return { ok: true, message: `${account.name} → ${stageLabelOf("sales", to)}` };
+}
+
 /** Which pipeline a company sits in: Demos pipeline or Machine rental pipeline. */
 export async function setPipeline(accountId: string, pipeline: string): Promise<void> {
   const { isPipeline, pipelineLabel } = await import("@/lib/rentals");
@@ -436,7 +453,8 @@ export async function setFit(accountId: string, value: string): Promise<void> {
 
 /** "Remove sample companies" on the Import page: deletes the made-up companies from one pipeline. */
 export async function removeSamplesAction(formData: FormData): Promise<void> {
-  const pipeline = formData.get("pipeline") === "rental" ? "rental" : "demo";
+  const p = formData.get("pipeline");
+  const pipeline = p === "rental" || p === "sales" ? p : "demo";
   const { removeSampleCompanies } = await import("@/integrations/samples/remove");
   await removeSampleCompanies(await getDb(), pipeline);
   refresh();

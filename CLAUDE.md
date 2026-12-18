@@ -43,9 +43,11 @@ heavy equipment (excavators, wheel loaders). The CRM tracks every deployment
   (`src/lib/calls.ts`). Per person it rolls up to not contacted / reached out / talked.
   Hearing back for the first time moves an account from Sourced to Contacted.
 
-- **Two pipelines** (`accounts.pipeline`): **Demos pipeline** (`demo`, the board at `/`) and **Machine rental pipeline**
-  (`rental`, `/rentals`, Actor Fleet) with its own `rentalStage`: inquiry → quoted → booked → on_rent → returned
-  (`src/lib/rentals.ts`). Switch a company between them from its page.
+- **Three pipelines** (`accounts.pipeline`): **Demos pipeline** (`demo`, the board at `/`), **Machine rental pipeline**
+  (`rental`, `/rentals`, Actor Fleet; `rentalStage`: inquiry → quoted → booked → on_rent → returned) and **Sales
+  pipeline** (`sales`, `/sales`, selling units; `salesStage`: prospect → qualified → proposal → negotiation → won / lost).
+  Stage lists and helpers (`pipelineStageOf`, `stageLabelOf`) live in `src/lib/rentals.ts`. Switch a company
+  between pipelines from its page.
 - **Company type** (GC / subcontractor / warehouse …) and **size** (employee band) live in `src/lib/outreach.ts`.
 - **Qualification checklists** (`accounts.qualification`, questions in `src/lib/qualification.ts`): **Lead
   qualification** (6 questions, "fit n/6" on cards) and **Site qualification** (operator data, open to install,

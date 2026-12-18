@@ -86,6 +86,7 @@ export const accounts = pgTable("accounts", {
   companySize: text("company_size"), // employee band, see src/lib/outreach.ts COMPANY_SIZES
   pipeline: text("pipeline").notNull().default("demo"), // demo | rental, see src/lib/rentals.ts
   rentalStage: text("rental_stage").notNull().default("inquiry"), // used when pipeline = rental
+  salesStage: text("sales_stage").notNull().default("prospect"), // used when pipeline = sales
   qualification: jsonb("qualification").$type<Record<string, "yes" | "no">>().notNull().default({}), // src/lib/qualification.ts
   score: integer("score"),
   nextStep: text("next_step"),

@@ -5,6 +5,7 @@ import { getAccounts } from "@/lib/queries";
 import { NewLeadButton, QualifiedCheckbox, TemperaturePicker } from "@/components/lead-controls";
 import { categoryLabel, companyTypeShort } from "@/lib/outreach";
 import { outreachKindLabel, stageMeansContacted } from "@/lib/calls";
+import { pipelineStageOf, stageLabelOf } from "@/lib/rentals";
 import { formatAgo, STAGE_LABEL } from "@/lib/pipeline";
 
 type SearchParams = Promise<{ q?: string }>;
@@ -69,7 +70,7 @@ async function AccountsData({ searchParams }: { searchParams: SearchParams }) {
                   </div>
                 </td>
                 <td><TemperaturePicker accountId={a.id} value={a.temperature} name={a.name} compact /></td>
-                <td>{STAGE_LABEL[a.stage]}</td>
+                <td>{a.pipeline === "demo" ? STAGE_LABEL[a.stage] : `${a.pipeline === "rental" ? "Rental" : "Sales"} · ${stageLabelOf(a.pipeline, pipelineStageOf(a))}`}</td>
                 <td>
                   {a.contactCount === 0 ? (
                     <span className="text-muted">No people added</span>
@@ -98,7 +99,7 @@ async function AccountsData({ searchParams }: { searchParams: SearchParams }) {
                     </>
                   ) : (
                     <span className="text-muted italic">
-                      {stageMeansContacted(a.pipeline === "rental" ? a.rentalStage : a.stage) ? "Contacted · no date logged" : "Not contacted yet"}
+                      {stageMeansContacted(pipelineStageOf(a)) ? "Contacted · no date logged" : "Not contacted yet"}
                     </span>
                   )}
                 </td>

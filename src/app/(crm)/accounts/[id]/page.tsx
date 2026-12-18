@@ -7,7 +7,7 @@ import { CompanyProfileControls, FitPicker, QualifiedCheckbox, TemperaturePicker
 import { PipelineSelect, QualificationChecklist } from "@/components/qualification-checklist";
 import { isActorMachine, MACHINE_KINDS, MACHINE_MAKES, machineHint, toQualification } from "@/lib/qualification";
 import { RemoveMachineButton } from "@/components/remove-machine";
-import { PIPELINES, rentalStageLabel } from "@/lib/rentals";
+import { PIPELINES, pipelineStageOf, stageLabelOf } from "@/lib/rentals";
 import { ContactItem, Field, TONE } from "@/components/contact-item";
 import { SubmitButton } from "@/components/submit-button";
 import { getAccountDetail } from "@/lib/queries";
@@ -52,7 +52,7 @@ async function AccountData({ params }: { params: Params }) {
   return (
     <>
       <nav className="text-[13px] text-muted">
-        <Link href={a.pipeline === "rental" ? "/rentals" : "/"} className="text-link hover:underline">
+        <Link href={PIPELINES.find((p) => p.id === a.pipeline)?.href ?? "/"} className="text-link hover:underline">
           {PIPELINES.find((p) => p.id === a.pipeline)?.label ?? "Pipeline"}
         </Link> /{" "}
         <Link href="/accounts" className="text-link hover:underline">Companies</Link> / {a.name}
@@ -62,8 +62,8 @@ async function AccountData({ params }: { params: Params }) {
         <div className="flex flex-col gap-2.5 min-w-0">
           <div className="flex flex-wrap gap-3 items-center">
             <h1 className="font-display text-3xl font-semibold">{a.name}</h1>
-            <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${a.stage === "live" && a.pipeline !== "rental" ? "bg-live-soft text-live" : "bg-[#EEF1F6]"}`}>
-              {a.pipeline === "rental" ? `Rental · ${rentalStageLabel(a.rentalStage)}` : STAGE_LABEL[a.stage]}
+            <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${a.stage === "live" && a.pipeline === "demo" ? "bg-live-soft text-live" : "bg-[#EEF1F6]"}`}>
+              {a.pipeline === "rental" ? `Rental · ${stageLabelOf("rental", a.rentalStage)}` : a.pipeline === "sales" ? `Sales · ${stageLabelOf("sales", a.salesStage)}` : STAGE_LABEL[a.stage]}
             </span>
             {a.isSample && <span className="text-[10px] uppercase tracking-wide text-muted">Sample</span>}
           </div>
@@ -77,7 +77,7 @@ async function AccountData({ params }: { params: Params }) {
           </div>
           {a.nextStep && <span className="text-sm">Next: {a.nextStep}</span>}
           <span className={`text-sm ${d.lastContacted ? "" : "text-muted italic"}`}>
-            {contactedLine(d.lastContacted, a.pipeline === "rental" ? a.rentalStage : a.stage, (t) => formatAgo(t, now))}
+            {contactedLine(d.lastContacted, pipelineStageOf(a), (t) => formatAgo(t, now))}
             {d.lastContacted && (
               <span className="text-muted">
                 {" "}({d.lastContacted.at.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/Los_Angeles" })})

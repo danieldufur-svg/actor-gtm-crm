@@ -66,7 +66,7 @@ export async function backfillSampleOutreach(db: Db): Promise<number> {
   const samples = await db.select().from(accounts).where(eq(accounts.isSample, true));
   let added = 0;
   for (const a of samples) {
-    const stage = a.pipeline === "rental" ? a.rentalStage : a.stage;
+    const stage = a.pipeline === "rental" ? a.rentalStage : a.pipeline === "sales" ? a.salesStage : a.stage;
     if (!stageMeansContacted(stage)) continue;
     const logged = await db
       .select({ id: activities.id })

@@ -150,7 +150,7 @@ export function CompanyProfileControls({ accountId, type, size, name }: { accoun
 }
 
 /** "+ New lead": company and the person to reach, temperature, qualified, first comment. */
-export function NewLeadButton({ pipeline = "demo" }: { pipeline?: "demo" | "rental" }) {
+export function NewLeadButton({ pipeline = "demo" }: { pipeline?: "demo" | "rental" | "sales" }) {
   const [state, action, pending] = useActionState<NewLeadResult, FormData>(createLead, { status: "idle" });
   const form = useRef<HTMLFormElement>(null);
   const details = useRef<HTMLDetailsElement>(null);
@@ -162,11 +162,11 @@ export function NewLeadButton({ pipeline = "demo" }: { pipeline?: "demo" | "rent
   return (
     <details ref={details} className="group relative">
       <summary className="list-none cursor-pointer h-11 px-5 inline-flex items-center rounded-lg bg-brand text-white text-sm font-semibold hover:bg-brand-dark">
-        {pipeline === "rental" ? "+ New rental customer" : "+ New lead"}
+        {pipeline === "rental" ? "+ New rental customer" : pipeline === "sales" ? "+ New sales deal" : "+ New lead"}
       </summary>
       <div className="absolute right-0 top-[52px] z-40 w-[min(640px,calc(100vw-32px))] bg-white border border-line rounded-xl shadow-xl p-5 flex flex-col gap-3">
         <div className="flex justify-between items-center">
-          <h2 className="font-display text-lg font-semibold">{pipeline === "rental" ? "New rental customer" : "New lead"}</h2>
+          <h2 className="font-display text-lg font-semibold">{pipeline === "rental" ? "New rental customer" : pipeline === "sales" ? "New sales deal" : "New lead"}</h2>
           <button type="button" onClick={() => details.current?.removeAttribute("open")} className="text-sm text-muted hover:text-ink">Close</button>
         </div>
         <form ref={form} action={action} className="grid grid-cols-2 max-sm:grid-cols-1 gap-3">

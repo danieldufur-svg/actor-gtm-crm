@@ -3,7 +3,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Stage } from "@/db/schema";
 import { dealQuietDays, effectiveStage, funnelCounts, isQuiet, isStreaming, machinesFor, STAGE_ORDER } from "./pipeline";
-import { rentalQuietDays, RENTAL_STAGE_IDS, type PipelineId } from "./rentals";
+import { pipelineStageOf, rentalQuietDays, RENTAL_STAGE_IDS, salesQuietDays, stagesFor, type PipelineId } from "./rentals";
 import { fitSummary, toQualification, type FitSummary } from "./qualification";
 import { OUTREACH_KIND_IDS, summarizeCalls, type CallSummary, type ReachStatus } from "./calls";
 
@@ -89,10 +89,10 @@ export async function getPipeline(now = new Date(), filter: PipelineFilter = {},
     depsByAccount.set(m.accountId, [...(depsByAccount.get(m.accountId) ?? []), d]);
   }
 
-  const rental = pipeline === "rental";
+  const rental = pipeline !== "demo"; // rental and sales keep their own stage lists
   const allCards: PipelineCard[] = accts.filter((a) => a.pipeline === pipeline).map((a) => {
     const ds = depsByAccount.get(a.id) ?? [];
-    const stage = rental ? a.rentalStage : effectiveStage(a.stage, ds, now);
+    const stage = rental ? pipelineStageOf(a) : effectiveStage(a.stage, ds, now);
     const touched = lastTouch.get(a.id) ?? a.createdAt;
     return {
       id: a.id,
@@ -111,7 +111,7 @@ export async function getPipeline(now = new Date(), filter: PipelineFilter = {},
       quiet: ds.filter((d) => isQuiet(d, now)).length,
       dataHours7d: ds.reduce((sum, d) => sum + d.dataHours7d, 0),
       machines: machinesFor(a.fleetSize, machineCount.get(a.id) ?? 0),
-      quietDays: rental ? rentalQuietDays(stage, touched, now) : dealQuietDays(stage as Stage, touched, now),
+      quietDays: pipeline === "rental" ? rentalQuietDays(stage, touched, now) : pipeline === "sales" ? salesQuietDays(stage, touched, now) : dealQuietDays(stage as Stage, touched, now),
       movable: rental || ds.length === 0,
       temperature: a.temperature,
       fitTag: a.fit,
@@ -140,7 +140,7 @@ export async function getPipeline(now = new Date(), filter: PipelineFilter = {},
   const byStage = Object.fromEntries(
     STAGE_ORDER.map((s) => [s, cards.filter((c) => c.stage === s)]),
   ) as Record<Stage, PipelineCard[]>;
-  const rentalCounts = Object.fromEntries(RENTAL_STAGE_IDS.map((s) => [s, cards.filter((c) => c.stage === s).length])) as Record<string, number>;
+  const rentalCounts = Object.fromEntries((pipeline === "demo" ? RENTAL_STAGE_IDS : stagesFor(pipeline).map((s) => s.id)).map((s) => [s, cards.filter((c) => c.stage === s).length])) as Record<string, number>;
 
   const accountName = new Map(accts.map((a) => [a.id, a.name]));
   const health: MachineHealth[] = deps

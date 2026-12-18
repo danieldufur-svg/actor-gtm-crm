@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useOptimistic, useState, useTransition, type DragEvent } from "react";
-import { moveRentalStage, moveStage } from "@/app/actions";
-import { RENTAL_STAGES } from "@/lib/rentals";
+import { moveRentalStage, moveSalesStage, moveStage } from "@/app/actions";
+import { RENTAL_STAGES, SALES_STAGES } from "@/lib/rentals";
 import { categoryLabel, companyTypeShort, mediumLabel } from "@/lib/outreach";
 import { formatAgo, MANUAL_STAGES, STAGE_LABEL, STAGE_ORDER } from "@/lib/pipeline";
 import { contactedLine } from "@/lib/calls";
@@ -21,15 +21,16 @@ type Column = { id: string; label: string; droppable: boolean };
 
 const DEMO_COLUMNS: Column[] = STAGE_ORDER.map((s) => ({ id: s, label: STAGE_LABEL[s], droppable: MANUAL_STAGES.includes(s) }));
 const RENTAL_COLUMNS: Column[] = RENTAL_STAGES.map((s) => ({ id: s.id, label: s.label, droppable: true }));
+const SALES_COLUMNS: Column[] = SALES_STAGES.map((s) => ({ id: s.id, label: s.label, droppable: true }));
 
 /**
  * Drag a card to another column to change its stage. "Move to" on each card does the same
  * for keyboards and phones (touch screens don't support drag-and-drop). Installed and Live
  * aren't drop targets: they follow the installed hardware.
  */
-export function PipelineBoard({ cards, kind = "demo" }: { cards: PipelineCard[]; kind?: "demo" | "rental" }) {
-  const rental = kind === "rental";
-  const columns = rental ? RENTAL_COLUMNS : DEMO_COLUMNS;
+export function PipelineBoard({ cards, kind = "demo" }: { cards: PipelineCard[]; kind?: "demo" | "rental" | "sales" }) {
+  const rental = kind !== "demo";
+  const columns = kind === "rental" ? RENTAL_COLUMNS : kind === "sales" ? SALES_COLUMNS : DEMO_COLUMNS;
   const [shown, applyMove] = useOptimistic(cards, (state: PipelineCard[], m: Move) =>
     state.map((c) => (c.id === m.id ? { ...c, stage: m.to, quietDays: null } : c)),
   );
@@ -47,7 +48,7 @@ export function PipelineBoard({ cards, kind = "demo" }: { cards: PipelineCard[];
     }
     startTransition(async () => {
       applyMove({ id: card.id, to });
-      const res = rental ? await moveRentalStage(card.id, to) : await moveStage(card.id, to);
+      const res = kind === "rental" ? await moveRentalStage(card.id, to) : kind === "sales" ? await moveSalesStage(card.id, to) : await moveStage(card.id, to);
       setToast({ ok: res.ok, text: res.message });
     });
   };
@@ -63,7 +64,7 @@ export function PipelineBoard({ cards, kind = "demo" }: { cards: PipelineCard[];
     <>
       <p className="text-xs text-muted -mb-1">
         {rental ? (
-          <>Drag a card to change its stage, or use <b>Move to</b> on the card. Inquiries and quotes untouched for 7+ days are flagged quiet.</>
+          kind === "sales" ? <>Drag a card to change its stage, or use <b>Move to</b> on the card. Open deals untouched for 14+ days are flagged quiet.</> : <>Drag a card to change its stage, or use <b>Move to</b> on the card. Inquiries and quotes untouched for 7+ days are flagged quiet.</>
         ) : (
           <>Drag a card to change its stage, or use <b>Move to</b> on the card. Installed and Live update on their own from
           the hardware. Deals untouched for 14+ days are flagged quiet.</>
@@ -87,7 +88,7 @@ export function PipelineBoard({ cards, kind = "demo" }: { cards: PipelineCard[];
               onDrop={(e) => onDrop(e, s)}
               className={`flex-[1_0_180px] flex flex-col gap-2.5 rounded-lg p-1 -m-1 transition-colors ${highlight ? "bg-[#E7EEFB] outline-2 outline-dashed outline-link" : ""} ${dragging && !droppable ? "opacity-60" : ""}`}
             >
-              <div className={`flex flex-col gap-0.5 ${s === "live" || s === "on_rent" ? "text-live" : "text-muted"}`}>
+              <div className={`flex flex-col gap-0.5 ${s === "live" || s === "on_rent" || s === "won" ? "text-live" : s === "lost" ? "text-quiet" : "text-muted"}`}>
                 <div className="flex justify-between text-xs font-semibold tracking-[.06em] uppercase">
                   <span>{label}</span>
                   <span>{col.length}</span>
@@ -116,7 +117,7 @@ export function PipelineBoard({ cards, kind = "demo" }: { cards: PipelineCard[];
 }
 
 function Card({ c, columns, onMove, onDragStart, onDragEnd }: { c: PipelineCard; columns: Column[]; onMove: (c: PipelineCard, to: string) => void; onDragStart: () => void; onDragEnd: () => void }) {
-  const live = c.stage === "live" || c.stage === "on_rent";
+  const live = c.stage === "live" || c.stage === "on_rent" || c.stage === "won";
   return (
     <article
       draggable={c.movable}

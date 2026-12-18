@@ -16,3 +16,18 @@ it("flags rentals nobody has chased for a week, but not ones already out on rent
   expect(rentalQuietDays("on_rent", tenDaysAgo, now)).toBeNull();
   expect(rentalQuietDays("inquiry", new Date("2026-12-10T12:00:00Z"), now)).toBeNull();
 });
+
+it("knows the sales pipeline and where each company sits", async () => {
+  const { isPipeline, isStageOf, pipelineStageOf, salesQuietDays, stageLabelOf } = await import("./rentals");
+  expect(isPipeline("sales")).toBe(true);
+  expect(isStageOf("sales", "proposal")).toBe(true);
+  expect(isStageOf("sales", "on_rent")).toBe(false);
+  expect(stageLabelOf("sales", "proposal")).toBe("Proposal sent");
+  const base = { stage: "contacted", rentalStage: "inquiry", salesStage: "negotiation" };
+  expect(pipelineStageOf({ ...base, pipeline: "sales" })).toBe("negotiation");
+  expect(pipelineStageOf({ ...base, pipeline: "rental" })).toBe("inquiry");
+  expect(pipelineStageOf({ ...base, pipeline: "demo" })).toBe("contacted");
+  const now = new Date("2026-12-18T12:00:00Z");
+  expect(salesQuietDays("proposal", new Date("2026-12-01T12:00:00Z"), now)).toBe(17);
+  expect(salesQuietDays("won", new Date("2026-12-01T12:00:00Z"), now)).toBeNull();
+});

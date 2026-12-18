@@ -125,7 +125,7 @@ export function lastContactedText(
 }
 
 /** Stages that mean you've already been in touch, in either pipeline. */
-const CONTACTED_STAGES = new Set(["contacted", "site_visit", "closed", "installed", "live", "quoted", "booked", "on_rent", "returned"]);
+const CONTACTED_STAGES = new Set(["contacted", "site_visit", "closed", "installed", "live", "quoted", "booked", "on_rent", "returned", "qualified", "proposal", "negotiation", "won", "lost"]);
 
 export function stageMeansContacted(stage: string): boolean {
   return CONTACTED_STAGES.has(stage);

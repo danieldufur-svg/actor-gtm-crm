@@ -19,7 +19,7 @@ async function LoginForm({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
   const next = safeNext(sp.next);
   return (
-      <form method="post" action="/api/login" className="w-full max-w-sm bg-white border border-line rounded-xl p-6 flex flex-col gap-4">
+      <form method="post" action="/api/login" className="w-full max-w-sm bg-card border border-line rounded-xl p-6 flex flex-col gap-4">
         <div className="flex items-center gap-2.5">
           <span className="w-6 h-6 rounded-md bg-ink" aria-hidden />
           <span className="font-display text-[16px]">Actor Labs GTM CRM</span>

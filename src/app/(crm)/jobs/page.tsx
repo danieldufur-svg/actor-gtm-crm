@@ -38,14 +38,14 @@ export default function JobsPage({ searchParams }: { searchParams: SearchParams 
             href={`https://www.google.com/search?q=${encodeURIComponent(s.q)}&ibp=htl;jobs`}
             target="_blank"
             rel="noreferrer"
-            className="px-3 h-8 inline-flex items-center rounded-full border border-line bg-white hover:bg-ground"
+            className="px-3 h-8 inline-flex items-center rounded-full border border-line bg-card hover:bg-ground"
           >
             {s.label} ↗
           </a>
         ))}
       </section>
 
-      <section className="bg-white border border-line rounded-[10px] px-4 py-3.5 flex flex-wrap gap-3 items-center justify-between" aria-label="Equipment operator jobs feed">
+      <section className="bg-card border border-line rounded-[10px] px-4 py-3.5 flex flex-wrap gap-3 items-center justify-between" aria-label="Equipment operator jobs feed">
         <div className="flex flex-col gap-0.5 max-w-[720px]">
           <h2 className="font-display text-[17px] font-semibold flex items-center gap-2">
             Equipment operator jobs feed
@@ -61,7 +61,7 @@ export default function JobsPage({ searchParams }: { searchParams: SearchParams 
         </form>
       </section>
 
-      <details className="bg-white border border-line rounded-[10px] px-4 py-3 group">
+      <details className="bg-card border border-line rounded-[10px] px-4 py-3 group">
         <summary className="cursor-pointer text-sm font-semibold list-none flex items-center gap-2">
           <span className="text-lg leading-none group-open:rotate-45 transition-transform">+</span> Log a job opening
         </summary>
@@ -70,7 +70,7 @@ export default function JobsPage({ searchParams }: { searchParams: SearchParams 
           <Field name="title" label="Job title" required />
           <label className="flex flex-col gap-1 text-xs text-muted">
             Type
-            <select name="type" defaultValue="" className="h-9 rounded-md border border-line bg-white px-2 text-sm text-ink">
+            <select name="type" defaultValue="" className="h-9 rounded-md border border-line bg-card px-2 text-sm text-ink">
               <option value="">Detect from title</option>
               {JOB_POSTING_TYPES.map((t) => (
                 <option key={t.id} value={t.id}>{t.label}</option>
@@ -82,7 +82,7 @@ export default function JobsPage({ searchParams }: { searchParams: SearchParams 
           <Field name="postedOn" label="Posted on" type="date" />
           <label className="flex flex-col gap-1 text-xs text-muted col-span-full">
             Notes (who to contact, how to apply)
-            <textarea name="notes" rows={2} className="rounded-md border border-line bg-white px-2 py-1.5 text-sm text-ink" />
+            <textarea name="notes" rows={2} className="rounded-md border border-line bg-card px-2 py-1.5 text-sm text-ink" />
           </label>
           <SubmitButton label="Add to CRM" pendingLabel="Adding…" primary />
         </form>
@@ -104,7 +104,7 @@ async function JobsData({ searchParams }: { searchParams: SearchParams }) {
   const postings = equipment ? all.filter((p) => isEquipmentOperatorTitle(p.title)) : all;
   const equipmentCount = (await getJobPostings()).postings.filter((p) => isEquipmentOperatorTitle(p.title)).length;
   const chip = (active: boolean) =>
-    `px-3 h-8 inline-flex items-center rounded-full border text-[13px] ${active ? "bg-brand text-white border-brand" : "bg-white border-line hover:bg-ground"}`;
+    `px-3 h-8 inline-flex items-center rounded-full border text-[13px] ${active ? "bg-brand text-white border-brand" : "bg-card border-line hover:bg-ground"}`;
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
 
   return (
@@ -122,13 +122,13 @@ async function JobsData({ searchParams }: { searchParams: SearchParams }) {
         </Link>
       </section>
 
-      <div className="bg-white border border-line rounded-[10px] overflow-x-auto">
+      <div className="bg-card border border-line rounded-[10px] overflow-x-auto">
         {postings.length === 0 ? (
           <p className="p-4 text-sm text-muted">No job openings logged yet. Use the searches above, then add what you find.</p>
         ) : (
           <table className="w-full text-[13px] border-separate border-spacing-0">
             <thead>
-              <tr className="text-[11px] tracking-[.06em] uppercase text-muted bg-[#FAF9F6] text-left [&>th]:px-4 [&>th]:py-2.5 [&>th]:font-semibold [&>th]:border-b [&>th]:border-line">
+              <tr className="text-[11px] tracking-[.06em] uppercase text-muted bg-soft text-left [&>th]:px-4 [&>th]:py-2.5 [&>th]:font-semibold [&>th]:border-b [&>th]:border-line">
                 <th scope="col" className="w-[30%]">Opening</th>
                 <th scope="col" className="w-[26%]">Company</th>
                 <th scope="col" className="w-[24%]">Outreach</th>
@@ -142,7 +142,7 @@ async function JobsData({ searchParams }: { searchParams: SearchParams }) {
                   <tr key={p.id} className="align-top [&>td]:px-4 [&>td]:py-3 [&>td]:border-b [&>td]:border-line last:[&>td]:border-b-0">
                     <td>
                       <div className="font-medium">{p.title}</div>
-                      <span className={`inline-block mt-1 text-[11px] px-1.5 py-0.5 rounded ${p.type === "operator" ? "bg-amber-soft text-[#7A5600]" : "bg-[#E7EEFB] text-[#1E3F94]"}`}>
+                      <span className={`inline-block mt-1 text-[11px] px-1.5 py-0.5 rounded ${p.type === "operator" ? "bg-amber-soft text-amber-text" : "bg-blue-soft text-blue-text"}`}>
                         {jobTypeLabel(p.type)}
                       </span>
                       {namesActorMachine(p.title) && (

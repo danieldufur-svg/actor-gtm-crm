@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { submitEnrLanding, type LandingFormState } from "@/app/actions";
 
-const input = "h-11 rounded-lg border border-line bg-white px-3 text-[16px] text-ink w-full";
+const input = "h-11 rounded-lg border border-line bg-card px-3 text-[16px] text-ink w-full";
 
 export function LandingForm({ utm }: { utm: Record<string, string> }) {
   const [state, action, pending] = useActionState<LandingFormState, FormData>(submitEnrLanding, { status: "idle" });
@@ -31,7 +31,7 @@ export function LandingForm({ utm }: { utm: Record<string, string> }) {
       <label className="flex flex-col gap-1 text-sm">Email<input name="email" type="email" autoComplete="email" className={input} /></label>
       <label className="flex flex-col gap-1 text-sm">Phone<input name="phone" type="tel" autoComplete="tel" className={input} /></label>
       <label className="flex flex-col gap-1 text-sm col-span-full">How many excavators and loaders do you run?<input name="fleet" type="number" min={0} max={10000} inputMode="numeric" className={input} /></label>
-      <label className="flex flex-col gap-1 text-sm col-span-full">Anything we should know?<textarea name="message" rows={3} className="rounded-lg border border-line bg-white px-3 py-2 text-[16px] text-ink" /></label>
+      <label className="flex flex-col gap-1 text-sm col-span-full">Anything we should know?<textarea name="message" rows={3} className="rounded-lg border border-line bg-card px-3 py-2 text-[16px] text-ink" /></label>
       <p className="col-span-full text-xs text-muted">An email or phone number is required so we can reply.</p>
       <div className="col-span-full flex items-center gap-3">
         <button disabled={pending} className="h-12 px-6 rounded-lg bg-brand hover:bg-brand-dark text-white font-semibold disabled:opacity-60">{pending ? "Sending…" : "Request a demo"}</button>

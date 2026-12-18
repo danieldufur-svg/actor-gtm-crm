@@ -24,18 +24,18 @@ function Frame({ max, data, children, unit, hover }: { max: number; data: Point[
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto block" role="img">
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={PAD.l} x2={W - PAD.r} y1={y(t)} y2={y(t)} stroke="#E4E2DC" strokeWidth={1} />
-            <text x={PAD.l - 6} y={y(t) + 4} textAnchor="end" fontSize={10} fill="#6B6E76" fontFamily="var(--font-mono-family, monospace)">{Math.round(t)}</text>
+            <line x1={PAD.l} x2={W - PAD.r} y1={y(t)} y2={y(t)} stroke="#2C2F33" strokeWidth={1} />
+            <text x={PAD.l - 6} y={y(t) + 4} textAnchor="end" fontSize={10} fill="#A3A7AE" fontFamily="var(--font-mono-family, monospace)">{Math.round(t)}</text>
           </g>
         ))}
         {data.map((d, i) => (i % Math.ceil(data.length / 6) === 0 || i === data.length - 1) && (
-          <text key={i} x={PAD.l + step * (i + 0.5)} y={H - 8} textAnchor="middle" fontSize={10} fill="#6B6E76">{d.label}</text>
+          <text key={i} x={PAD.l + step * (i + 0.5)} y={H - 8} textAnchor="middle" fontSize={10} fill="#A3A7AE">{d.label}</text>
         ))}
         {children}
       </svg>
       {p && (
         <div
-          className="pointer-events-none absolute -translate-x-1/2 -translate-y-full bg-ink text-white text-xs rounded px-2 py-1 whitespace-nowrap"
+          className="pointer-events-none absolute -translate-x-1/2 -translate-y-full bg-inverse text-white text-xs rounded px-2 py-1 whitespace-nowrap"
           style={{ left: `${((PAD.l + step * (hover! + 0.5)) / W) * 100}%`, top: `${(y(p.value) / H) * 100}%` }}
         >
           Week of {p.label}: <b className="font-mono">{p.value}</b> {unit}
@@ -73,7 +73,7 @@ export function BarChart({ data, unit, color = "#F2A900" }: { data: Point[]; uni
   );
 }
 
-export function LineChart({ data, unit, color = "#1F7A4D" }: { data: Point[]; unit: string; color?: string }) {
+export function LineChart({ data, unit, color = "#5FD39A" }: { data: Point[]; unit: string; color?: string }) {
   const [hover, setHover] = useState<number | null>(null);
   const max = niceMax(Math.max(...data.map((d) => d.value), 1));
   const step = (W - PAD.l - PAD.r) / data.length;
@@ -84,11 +84,11 @@ export function LineChart({ data, unit, color = "#1F7A4D" }: { data: Point[]; un
     <Frame max={max} data={data} unit={unit} hover={hover}>
       <path d={`${line} L${x(data.length - 1)},${H - PAD.b} L${x(0)},${H - PAD.b} Z`} fill={color} opacity={0.08} />
       <path d={line} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" />
-      {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={PAD.t} y2={H - PAD.b} stroke="#16171A" strokeOpacity={0.25} />}
+      {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={PAD.t} y2={H - PAD.b} stroke="#ECEDEF" strokeOpacity={0.25} />}
       {data.map((d, i) => (
         <g key={i} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
           <rect x={PAD.l + step * i} y={PAD.t} width={step} height={H - PAD.t - PAD.b} fill="transparent" />
-          {(hover === i || i === data.length - 1) && <circle cx={x(i)} cy={y(d.value)} r={4.5} fill={color} stroke="#fff" strokeWidth={2} />}
+          {(hover === i || i === data.length - 1) && <circle cx={x(i)} cy={y(d.value)} r={4.5} fill={color} stroke="#1B1D20" strokeWidth={2} />}
         </g>
       ))}
     </Frame>

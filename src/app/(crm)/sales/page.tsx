@@ -37,12 +37,12 @@ async function SalesData() {
       )}
       <section className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
         {SALES_STAGES.map((s) => (
-          <div key={s.id} className="bg-white border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-1.5">
+          <div key={s.id} className="bg-card border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-1.5">
             <span className="text-xs text-muted">{s.label}</span>
             <span className="font-mono text-[26px] font-medium">{p.rentalCounts[s.id] ?? 0}</span>
           </div>
         ))}
-        <div className="bg-ink text-white rounded-[10px] px-4 py-3.5 flex flex-col gap-1.5">
+        <div className="bg-inverse text-white rounded-[10px] px-4 py-3.5 flex flex-col gap-1.5">
           <span className="text-xs text-[#C9CBD0]">Machines in won deals</span>
           <span className="font-mono text-[26px] font-medium text-amber">{unitsWon}</span>
           <span className="text-xs text-[#C9CBD0]">{open} more in open deals</span>

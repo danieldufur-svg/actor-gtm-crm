@@ -6,16 +6,16 @@ import { createLead, setCompanyProfile, setFit, setQualified, setTemperature, ty
 import { COMPANY_SIZES, COMPANY_TYPES, FITS, CONTACT_MEDIUMS, PROSPECT_CATEGORIES, TEMPERATURES } from "@/lib/outreach";
 
 export const TEMP_STYLE: Record<string, string> = {
-  hot: "bg-[#FDE2DF] text-[#A1251B] border-[#F4B8B1]",
-  warm: "bg-[#FFF0D1] text-[#7A5600] border-[#F2D58C]",
-  cold: "bg-[#E3EEFB] text-[#1E4C94] border-[#B9D0F0]",
+  hot: "bg-[#3d1f1c] text-[#ff9d93] border-[#5a2a26]",
+  warm: "bg-amber-soft text-amber-text border-[#5a4a20]",
+  cold: "bg-blue-soft text-blue-text border-[#2c3f66]",
 };
 
 // Written out in full so Tailwind keeps them.
 const RADIO_STYLE: Record<string, string> = {
-  hot: "has-checked:bg-[#FDE2DF] has-checked:text-[#A1251B] has-checked:border-[#F4B8B1]",
-  warm: "has-checked:bg-[#FFF0D1] has-checked:text-[#7A5600] has-checked:border-[#F2D58C]",
-  cold: "has-checked:bg-[#E3EEFB] has-checked:text-[#1E4C94] has-checked:border-[#B9D0F0]",
+  hot: "has-checked:bg-[#3d1f1c] has-checked:text-[#ff9d93] has-checked:border-[#5a2a26]",
+  warm: "has-checked:bg-amber-soft has-checked:text-amber-text has-checked:border-[#5a4a20]",
+  cold: "has-checked:bg-blue-soft has-checked:text-blue-text has-checked:border-[#2c3f66]",
 };
 
 /** Checkbox next to a lead's name. Saves immediately. */
@@ -43,9 +43,9 @@ export function QualifiedCheckbox({ accountId, qualified, name, withLabel }: { a
 }
 
 const FIT_STYLE: Record<string, string> = {
-  good: "bg-live-soft text-live border-[#BFE3CD]",
-  fine: "bg-[#EEF1F6] text-ink border-line",
-  poor: "bg-quiet-soft text-quiet border-[#F2C9C5]",
+  good: "bg-live-soft text-live border-[#2b5b44]",
+  fine: "bg-chip text-ink border-line",
+  poor: "bg-quiet-soft text-quiet border-[#5a2a26]",
 };
 
 /** Fit tag: how good a target they are, separate from how interested. Saves on change. */
@@ -57,7 +57,7 @@ export function FitPicker({ accountId, value, name, compact }: { accountId: stri
       value={fit ?? ""}
       aria-label={`${name}: fit`}
       title="Fit: how good a target they are for Actor"
-      className={`${compact ? "h-7 text-xs px-1.5" : "h-9 text-sm px-2"} rounded-full border font-semibold ${fit ? FIT_STYLE[fit] : "bg-white text-muted border-line"}`}
+      className={`${compact ? "h-7 text-xs px-1.5" : "h-9 text-sm px-2"} rounded-full border font-semibold ${fit ? FIT_STYLE[fit] : "bg-card text-muted border-line"}`}
       onChange={(e) => {
         const next = e.target.value;
         start(async () => {
@@ -88,7 +88,7 @@ export function TemperaturePicker({ accountId, value, compact, name }: { account
         value={temp ?? ""}
         onChange={(e) => save(e.target.value || null)}
         aria-label={`${name}: temperature`}
-        className={`h-6 rounded-full border px-1.5 text-[11px] font-semibold cursor-pointer ${temp ? TEMP_STYLE[temp] : "bg-white text-muted border-line"}`}
+        className={`h-6 rounded-full border px-1.5 text-[11px] font-semibold cursor-pointer ${temp ? TEMP_STYLE[temp] : "bg-card text-muted border-line"}`}
       >
         <option value="">Temp?</option>
         {TEMPERATURES.map((t) => (
@@ -105,7 +105,7 @@ export function TemperaturePicker({ accountId, value, compact, name }: { account
           type="button"
           aria-pressed={temp === t.id}
           onClick={() => save(temp === t.id ? null : t.id)}
-          className={`h-9 px-3.5 rounded-full border text-sm font-semibold ${temp === t.id ? TEMP_STYLE[t.id] : "bg-white text-muted border-line hover:bg-ground"}`}
+          className={`h-9 px-3.5 rounded-full border text-sm font-semibold ${temp === t.id ? TEMP_STYLE[t.id] : "bg-card text-muted border-line hover:bg-ground"}`}
         >
           {t.label}
         </button>
@@ -119,7 +119,7 @@ export function CompanyProfileControls({ accountId, type, size, name }: { accoun
   const [t, setT] = useOptimistic(type);
   const [z, setZ] = useOptimistic(size ?? "");
   const [, start] = useTransition();
-  const cls = "h-9 rounded-md border border-line bg-white px-2 text-sm text-ink";
+  const cls = "h-9 rounded-md border border-line bg-card px-2 text-sm text-ink";
   return (
     <div className="flex flex-wrap gap-2 items-center">
       <label className="flex items-center gap-1.5 text-xs text-muted">
@@ -158,13 +158,13 @@ export function NewLeadButton({ pipeline = "demo" }: { pipeline?: "demo" | "rent
     if (state.status === "done") form.current?.reset();
   }, [state]);
 
-  const field = "h-10 rounded-md border border-line bg-white px-2.5 text-[15px] text-ink";
+  const field = "h-10 rounded-md border border-line bg-card px-2.5 text-[15px] text-ink";
   return (
     <details ref={details} className="group relative">
       <summary className="list-none cursor-pointer h-11 px-5 inline-flex items-center rounded-lg bg-brand text-white text-sm font-semibold hover:bg-brand-dark">
         {pipeline === "rental" ? "+ New rental customer" : pipeline === "sales" ? "+ New sales deal" : "+ New lead"}
       </summary>
-      <div className="absolute right-0 top-[52px] z-40 w-[min(640px,calc(100vw-32px))] bg-white border border-line rounded-xl shadow-xl p-5 flex flex-col gap-3">
+      <div className="absolute right-0 top-[52px] z-40 w-[min(640px,calc(100vw-32px))] bg-card border border-line rounded-xl shadow-xl p-5 flex flex-col gap-3">
         <div className="flex justify-between items-center">
           <h2 className="font-display text-lg font-semibold">{pipeline === "rental" ? "New rental customer" : pipeline === "sales" ? "New sales deal" : "New lead"}</h2>
           <button type="button" onClick={() => details.current?.removeAttribute("open")} className="text-sm text-muted hover:text-ink">Close</button>
@@ -236,7 +236,7 @@ export function NewLeadButton({ pipeline = "demo" }: { pipeline?: "demo" | "rent
           </label>
           <label className="flex flex-col gap-1 text-xs text-muted col-span-full">
             Comment
-            <textarea name="comment" rows={3} className="rounded-md border border-line bg-white px-2.5 py-2 text-[15px] text-ink" placeholder="Where you found them, what they need, what's next" />
+            <textarea name="comment" rows={3} className="rounded-md border border-line bg-card px-2.5 py-2 text-[15px] text-ink" placeholder="Where you found them, what they need, what's next" />
           </label>
           <div className="col-span-full flex flex-wrap items-center gap-3">
             <button disabled={pending} className="h-10 px-5 rounded-md bg-brand hover:bg-brand-dark text-white text-sm font-semibold disabled:opacity-60">

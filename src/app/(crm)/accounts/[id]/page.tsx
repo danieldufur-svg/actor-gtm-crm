@@ -58,11 +58,11 @@ async function AccountData({ params }: { params: Params }) {
         <Link href="/accounts" className="text-link hover:underline">Companies</Link> / {a.name}
       </nav>
 
-      <header className="bg-white border border-line rounded-xl px-6 py-5 flex flex-wrap gap-5 justify-between items-start">
+      <header className="bg-card border border-line rounded-xl px-6 py-5 flex flex-wrap gap-5 justify-between items-start">
         <div className="flex flex-col gap-2.5 min-w-0">
           <div className="flex flex-wrap gap-3 items-center">
             <h1 className="font-display text-3xl font-semibold">{a.name}</h1>
-            <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${a.stage === "live" && a.pipeline === "demo" ? "bg-live-soft text-live" : "bg-[#EEF1F6]"}`}>
+            <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${a.stage === "live" && a.pipeline === "demo" ? "bg-live-soft text-live" : "bg-chip"}`}>
               {a.pipeline === "rental" ? `Rental · ${stageLabelOf("rental", a.rentalStage)}` : a.pipeline === "sales" ? `Sales · ${stageLabelOf("sales", a.salesStage)}` : STAGE_LABEL[a.stage]}
             </span>
             {a.isSample && <span className="text-[10px] uppercase tracking-wide text-muted">Sample</span>}
@@ -105,7 +105,7 @@ async function AccountData({ params }: { params: Params }) {
 
       <div className="flex flex-wrap gap-4 items-start">
         <section className="flex-[3_1_640px] min-w-0 flex flex-col gap-3">
-          <div className="bg-white border border-line rounded-[10px] overflow-hidden">
+          <div className="bg-card border border-line rounded-[10px] overflow-hidden">
             <div className="flex flex-wrap justify-between items-center gap-2 px-4 py-3.5 border-b border-line">
               <h2 className="font-display text-[17px] font-semibold">People at {a.name}</h2>
               {total > 0 && (
@@ -125,7 +125,7 @@ async function AccountData({ params }: { params: Params }) {
             )}
           </div>
 
-          <details className="bg-white border border-line rounded-[10px] px-4 py-3 group" open={total === 0}>
+          <details className="bg-card border border-line rounded-[10px] px-4 py-3 group" open={total === 0}>
             <summary className="cursor-pointer text-sm font-semibold list-none flex items-center gap-2">
               <span className="text-lg leading-none group-open:rotate-45 transition-transform">+</span> Add someone at {a.name}
             </summary>
@@ -139,7 +139,7 @@ async function AccountData({ params }: { params: Params }) {
             </form>
           </details>
 
-          <section className="bg-white border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-2.5" aria-label="Machines">
+          <section className="bg-card border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-2.5" aria-label="Machines">
             <div className="flex justify-between items-baseline gap-2">
               <h2 className="font-display text-[17px] font-semibold">Machines</h2>
               {d.machines.length > 0 && (
@@ -152,7 +152,7 @@ async function AccountData({ params }: { params: Params }) {
             {d.machines.map((m) => {
               const dep = m.deployment;
               const status = !dep ? "Not instrumented" : isStreaming(dep, now) ? "Streaming" : isQuiet(dep, now) ? "Quiet" : "Awaiting data";
-              const color = !dep ? "text-muted" : isStreaming(dep, now) ? "text-live" : isQuiet(dep, now) ? "text-quiet" : "text-[#7A5600]";
+              const color = !dep ? "text-muted" : isStreaming(dep, now) ? "text-live" : isQuiet(dep, now) ? "text-quiet" : "text-amber-text";
               const name = [m.year, m.make, m.model].filter(Boolean).join(" ");
               return (
                 <div key={m.id} className="flex flex-col gap-0.5 text-[13px] border-b border-line last:border-0 pb-2 last:pb-0">
@@ -176,7 +176,7 @@ async function AccountData({ params }: { params: Params }) {
                 <input type="hidden" name="accountId" value={a.id} />
                 <label className="flex flex-col gap-1 text-xs text-muted col-span-2">
                   Kind
-                  <select name="kind" defaultValue="Excavator" className="h-9 rounded-md border border-line bg-white px-2 text-sm text-ink">
+                  <select name="kind" defaultValue="Excavator" className="h-9 rounded-md border border-line bg-card px-2 text-sm text-ink">
                     {MACHINE_KINDS.map((k) => <option key={k}>{k}</option>)}
                   </select>
                 </label>
@@ -220,12 +220,12 @@ async function AccountData({ params }: { params: Params }) {
         </section>
 
         <aside className="flex-[1_1_300px] min-w-0 flex flex-col gap-4">
-          <section className="bg-white border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-3" aria-label="Comments">
+          <section className="bg-card border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-3" aria-label="Comments">
             <h2 className="font-display text-[17px] font-semibold">Comments</h2>
             <form action={addComment} className="flex flex-col gap-2">
               <input type="hidden" name="accountId" value={a.id} />
               <label className="sr-only" htmlFor="comment">Add a comment</label>
-              <textarea id="comment" name="comment" required rows={3} placeholder="What you learned, what they need, what's next" className="rounded-md border border-line bg-white px-2.5 py-2 text-[15px]" />
+              <textarea id="comment" name="comment" required rows={3} placeholder="What you learned, what they need, what's next" className="rounded-md border border-line bg-card px-2.5 py-2 text-[15px]" />
               <div className="self-end"><SubmitButton label="Add comment" pendingLabel="Saving…" primary /></div>
             </form>
             {d.comments.length === 0 ? (
@@ -244,7 +244,7 @@ async function AccountData({ params }: { params: Params }) {
             )}
           </section>
 
-          <section className="bg-white border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-3">
+          <section className="bg-card border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-3">
             <h2 className="font-display text-[17px] font-semibold">Activity</h2>
             {d.timeline.length === 0 && <p className="text-sm text-muted">Nothing yet.</p>}
             {d.timeline.map((t) => (
@@ -265,7 +265,7 @@ async function AccountData({ params }: { params: Params }) {
           </section>
 
           {d.permits.length > 0 && (
-            <section className="bg-white border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-2.5">
+            <section className="bg-card border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-2.5">
               <h2 className="font-display text-[17px] font-semibold">Permits</h2>
               {d.permits.map((p) => (
                 <div key={p.id} className="flex flex-col text-[13px]">
@@ -286,7 +286,7 @@ async function AccountData({ params }: { params: Params }) {
 
 function Stat({ label, value, accent }: { label: string; value: number; accent?: boolean }) {
   return (
-    <div className="bg-white border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-1.5">
+    <div className="bg-card border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-1.5">
       <span className="text-xs text-muted">{label}</span>
       <span className={`font-mono text-[26px] font-medium ${accent ? "text-live" : ""}`}>{value}</span>
     </div>

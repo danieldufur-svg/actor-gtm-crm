@@ -44,7 +44,7 @@ async function ContactsData({ searchParams }: { searchParams: SearchParams }) {
     return s ? `/contacts?${s}` : "/contacts";
   };
   const chip = (active: boolean) =>
-    `px-3 h-8 inline-flex items-center rounded-full border text-[13px] ${active ? "bg-brand text-white border-brand" : "bg-white border-line hover:bg-ground"}`;
+    `px-3 h-8 inline-flex items-center rounded-full border text-[13px] ${active ? "bg-brand text-white border-brand" : "bg-card border-line hover:bg-ground"}`;
 
   return (
     <>
@@ -75,13 +75,13 @@ async function ContactsData({ searchParams }: { searchParams: SearchParams }) {
             name="q"
             defaultValue={filter.q}
             placeholder="Name, company, phone, email"
-            className="h-9 w-64 rounded-md border border-line bg-white px-3 text-sm"
+            className="h-9 w-64 rounded-md border border-line bg-card px-3 text-sm"
           />
           <button className="h-9 px-3 rounded-md bg-brand hover:bg-brand-dark text-white text-sm font-medium">Search</button>
         </form>
       </section>
 
-      <details className="bg-white border border-line rounded-[10px] px-4 py-3 group">
+      <details className="bg-card border border-line rounded-[10px] px-4 py-3 group">
         <summary className="cursor-pointer text-sm font-semibold list-none flex items-center gap-2">
           <span className="text-lg leading-none group-open:rotate-45 transition-transform">+</span> Add contact
         </summary>
@@ -101,7 +101,7 @@ async function ContactsData({ searchParams }: { searchParams: SearchParams }) {
       </details>
 
       <div className="flex flex-wrap gap-4 items-start">
-        <section className="flex-[3_1_640px] min-w-0 bg-white border border-line rounded-[10px] overflow-hidden">
+        <section className="flex-[3_1_640px] min-w-0 bg-card border border-line rounded-[10px] overflow-hidden">
           {contacts.length === 0 ? (
             <p className="p-4 text-sm text-muted">No contacts match. Add one above, or import with <code>npm run import:vcf</code>.</p>
           ) : (
@@ -113,7 +113,7 @@ async function ContactsData({ searchParams }: { searchParams: SearchParams }) {
           )}
         </section>
 
-        <aside className="flex-[1_1_280px] min-w-0 bg-white border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-3">
+        <aside className="flex-[1_1_280px] min-w-0 bg-card border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-3">
           <h2 className="font-display text-[17px] font-semibold">Recent outreach</h2>
           {recent.length === 0 && <p className="text-sm text-muted">Nothing logged yet.</p>}
           {recent.map((r) => (
@@ -136,7 +136,7 @@ async function ContactsData({ searchParams }: { searchParams: SearchParams }) {
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="bg-white border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-1.5">
+    <div className="bg-card border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-1.5">
       <span className="text-xs text-muted">{label}</span>
       <span className="font-mono text-[26px] font-medium">{value}</span>
     </div>

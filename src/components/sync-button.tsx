@@ -8,7 +8,7 @@ export function SyncButton({ label = "Sync now", pendingLabel = "Syncing…" }: 
     <button
       type="submit"
       disabled={pending}
-      className="h-9 px-3 rounded-md border border-line bg-white text-[13px] font-medium hover:bg-ground disabled:opacity-60"
+      className="h-9 px-3 rounded-md border border-line bg-card text-[13px] font-medium hover:bg-ground disabled:opacity-60"
     >
       {pending ? pendingLabel : label}
     </button>

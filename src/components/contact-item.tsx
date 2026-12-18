@@ -19,13 +19,13 @@ import type { Stage } from "@/db/schema";
 
 export const TONE = {
   good: "bg-live-soft text-live",
-  pending: "bg-amber-soft text-[#7A5600]",
+  pending: "bg-amber-soft text-amber-text",
   bad: "bg-quiet-soft text-quiet",
 } as const;
 
 export const REACH_STYLE: Record<ReachStatus, string> = {
-  not_contacted: "bg-[#EEF1F6] text-ink",
-  reached_out: "bg-amber-soft text-[#7A5600]",
+  not_contacted: "bg-chip text-ink",
+  reached_out: "bg-amber-soft text-amber-text",
   talked: "bg-live-soft text-live",
 };
 
@@ -87,7 +87,7 @@ export function ContactItem({ c, now, showCompany = true }: { c: ContactRow; now
         </div>
 
         {c.phone ? (
-          <a href={telHref(c.phone)} className="h-10 px-4 inline-flex items-center justify-center rounded-md bg-live text-white text-sm font-semibold">
+          <a href={telHref(c.phone)} className="h-10 px-4 inline-flex items-center justify-center rounded-md bg-live text-inverse text-sm font-semibold">
             Call
           </a>
         ) : (
@@ -104,7 +104,7 @@ export function ContactItem({ c, now, showCompany = true }: { c: ContactRow; now
             <input type="hidden" name="contactId" value={c.id} />
             <label className="flex flex-col gap-1 text-xs text-muted">
               How
-              <select name="kind" defaultValue="call" className="h-9 rounded-md border border-line bg-white px-2 text-sm text-ink">
+              <select name="kind" defaultValue="call" className="h-9 rounded-md border border-line bg-card px-2 text-sm text-ink">
                 {OUTREACH_KINDS.map((k) => (
                   <option key={k.id} value={k.id}>{k.label}</option>
                 ))}
@@ -112,7 +112,7 @@ export function ContactItem({ c, now, showCompany = true }: { c: ContactRow; now
             </label>
             <label className="flex flex-col gap-1 text-xs text-muted">
               Outcome
-              <select name="outcome" required defaultValue="" className="h-9 rounded-md border border-line bg-white px-2 text-sm text-ink">
+              <select name="outcome" required defaultValue="" className="h-9 rounded-md border border-line bg-card px-2 text-sm text-ink">
                 <option value="" disabled>Choose…</option>
                 {CALL_OUTCOMES.map((o) => (
                   <option key={o.id} value={o.id}>{o.label}</option>
@@ -122,7 +122,7 @@ export function ContactItem({ c, now, showCompany = true }: { c: ContactRow; now
             <Field name="nextStep" label="Next step (optional)" />
             <label className="flex flex-col gap-1 text-xs text-muted col-span-full">
               Notes
-              <textarea name="notes" rows={2} className="rounded-md border border-line bg-white px-2 py-1.5 text-sm text-ink" />
+              <textarea name="notes" rows={2} className="rounded-md border border-line bg-card px-2 py-1.5 text-sm text-ink" />
             </label>
             <SubmitButton label="Save" pendingLabel="Saving…" primary />
           </form>
@@ -149,7 +149,7 @@ export function Field({ name, label, type = "text", required, list }: { name: st
   return (
     <label className="flex flex-col gap-1 text-xs text-muted">
       {label}
-      <input name={name} type={type} required={required} list={list} className="h-9 rounded-md border border-line bg-white px-2 text-sm text-ink" />
+      <input name={name} type={type} required={required} list={list} className="h-9 rounded-md border border-line bg-card px-2 text-sm text-ink" />
     </label>
   );
 }

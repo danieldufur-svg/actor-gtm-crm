@@ -22,7 +22,7 @@ export default function AccountsPage({ searchParams }: { searchParams: SearchPar
         <NewLeadButton />
         <form action="/accounts" className="flex gap-2">
           <label className="sr-only" htmlFor="q">Search companies</label>
-          <input id="q" name="q" placeholder="Company or city" className="h-9 w-56 rounded-md border border-line bg-white px-3 text-sm" />
+          <input id="q" name="q" placeholder="Company or city" className="h-9 w-56 rounded-md border border-line bg-card px-3 text-sm" />
           <button className="h-9 px-3 rounded-md bg-brand hover:bg-brand-dark text-white text-sm font-medium">Search</button>
         </form>
         </div>
@@ -41,10 +41,10 @@ async function AccountsData({ searchParams }: { searchParams: SearchParams }) {
   const now = new Date();
 
   return (
-    <div className="bg-white border border-line rounded-[10px] overflow-x-auto">
+    <div className="bg-card border border-line rounded-[10px] overflow-x-auto">
       <table className="w-full text-[13px] border-separate border-spacing-0">
         <thead>
-          <tr className="text-[11px] tracking-[.06em] uppercase text-muted bg-[#FAF9F6] text-left [&>th]:px-4 [&>th]:py-2.5 [&>th]:font-semibold [&>th]:border-b [&>th]:border-line">
+          <tr className="text-[11px] tracking-[.06em] uppercase text-muted bg-soft text-left [&>th]:px-4 [&>th]:py-2.5 [&>th]:font-semibold [&>th]:border-b [&>th]:border-line">
             <th scope="col" className="w-[32%]">Company</th>
             <th scope="col" className="w-[12%]">Temperature</th>
             <th scope="col" className="w-[12%]">Stage</th>
@@ -56,7 +56,7 @@ async function AccountsData({ searchParams }: { searchParams: SearchParams }) {
           {rows.map((a) => {
             const reached = a.contactCount - a.reach.not_contacted;
             return (
-              <tr key={a.id} className="[&>td]:px-4 [&>td]:py-3 [&>td]:border-b [&>td]:border-line last:[&>td]:border-b-0 hover:bg-[#FAF9F6]">
+              <tr key={a.id} className="[&>td]:px-4 [&>td]:py-3 [&>td]:border-b [&>td]:border-line last:[&>td]:border-b-0 hover:bg-soft">
                 <td>
                   <div className="flex items-center gap-2">
                     <QualifiedCheckbox accountId={a.id} qualified={a.qualified} name={a.name} />
@@ -80,7 +80,7 @@ async function AccountsData({ searchParams }: { searchParams: SearchParams }) {
                         <b>{reached}</b> of {a.contactCount} reached
                         {a.reach.talked > 0 && <span className="text-live"> · {a.reach.talked} talked</span>}
                       </span>
-                      <div className="flex h-1.5 rounded overflow-hidden bg-[#EEF1F6] max-w-[220px]" aria-hidden="true">
+                      <div className="flex h-1.5 rounded overflow-hidden bg-chip max-w-[220px]" aria-hidden="true">
                         <div className="bg-live" style={{ flex: a.reach.talked }} />
                         <div className="bg-amber" style={{ flex: a.reach.reached_out }} />
                         <div style={{ flex: a.reach.not_contacted }} />

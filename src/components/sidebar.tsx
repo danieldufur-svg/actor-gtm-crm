@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { getIntegrationStatus } from "@/lib/queries";
 
 
-const DOT = { live: "text-live", mock: "text-[#9a6b00]", error: "text-quiet", planned: "text-[#a3a3a3]" };
+const DOT = { live: "text-live", mock: "text-amber-text", error: "text-quiet", planned: "text-[#8a8d94]" };
 
 export function Sidebar() {
   return (

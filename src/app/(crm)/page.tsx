@@ -83,7 +83,7 @@ async function PipelineData({ searchParams }: { searchParams: SearchParams }) {
           note={p.kpis.quietMachines ? `${p.kpis.quietMachines} quiet > 48h` : "none quiet"}
           noteClass={p.kpis.quietMachines ? "text-quiet" : undefined}
         />
-        <div className="bg-ink text-white rounded-[10px] px-4 py-3.5 flex flex-col gap-1.5">
+        <div className="bg-inverse text-white rounded-[10px] px-4 py-3.5 flex flex-col gap-1.5">
           <span className="text-xs text-[#C9CBD0]">Operator data · 7d</span>
           <span className="font-mono text-[26px] font-medium text-amber">{Math.round(p.kpis.dataHours7d)} h</span>
           <span className="text-xs text-[#C9CBD0]">across {p.kpis.liveMachines} machines</span>
@@ -93,7 +93,7 @@ async function PipelineData({ searchParams }: { searchParams: SearchParams }) {
       <PipelineBoard cards={STAGE_ORDER.flatMap((st) => p.byStage[st])} kind="demo" />
 
       <section className="flex flex-wrap gap-4">
-        <div className="flex-[3_1_560px] min-w-0 bg-white border border-line rounded-[10px]">
+        <div className="flex-[3_1_560px] min-w-0 bg-card border border-line rounded-[10px]">
           <div className="flex flex-wrap gap-3 justify-between items-center px-4 py-3.5">
             <div className="flex flex-col gap-0.5">
               <h2 className="font-display text-[17px] font-semibold">Permit signals</h2>
@@ -109,7 +109,7 @@ async function PipelineData({ searchParams }: { searchParams: SearchParams }) {
             <div className="overflow-x-auto">
               <table className="w-full text-[13px] border-separate border-spacing-0">
                 <thead>
-                  <tr className="text-[11px] tracking-[.06em] uppercase text-muted bg-[#FAF9F6] text-left [&>th]:px-3 [&>th]:py-2.5 [&>th]:font-semibold [&>th]:border-b [&>th]:border-line">
+                  <tr className="text-[11px] tracking-[.06em] uppercase text-muted bg-soft text-left [&>th]:px-3 [&>th]:py-2.5 [&>th]:font-semibold [&>th]:border-b [&>th]:border-line">
                     <th scope="col" className="w-[9%]">Score</th>
                     <th scope="col" className="w-[33%]">Work</th>
                     <th scope="col" className="w-[24%]">Site</th>
@@ -121,7 +121,7 @@ async function PipelineData({ searchParams }: { searchParams: SearchParams }) {
                     <tr key={r.id} className="align-top [&>td]:px-3 [&>td]:py-2.5 [&>td]:border-b [&>td]:border-line last:[&>td]:border-b-0">
                       <td>
                         <span
-                          className={`inline-block font-mono text-xs px-1.5 py-0.5 rounded ${r.tier === "lead" ? "bg-live-soft text-live" : "bg-amber-soft text-[#7A5600]"}`}
+                          className={`inline-block font-mono text-xs px-1.5 py-0.5 rounded ${r.tier === "lead" ? "bg-live-soft text-live" : "bg-amber-soft text-amber-text"}`}
                           title={r.reasons.join(" · ")}
                         >
                           {r.score}
@@ -143,7 +143,7 @@ async function PipelineData({ searchParams }: { searchParams: SearchParams }) {
                       <td>
                         {r.ownerBuilder ? (
                           <>
-                            <div className="text-[#7A5600]">Owner-builder</div>
+                            <div className="text-amber-text">Owner-builder</div>
                             <div className="text-xs text-muted mt-0.5">Find who&apos;s doing the earthwork</div>
                           </>
                         ) : (
@@ -171,7 +171,7 @@ async function PipelineData({ searchParams }: { searchParams: SearchParams }) {
           )}
         </div>
 
-        <div className="flex-[2_1_320px] min-w-0 bg-white border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-3">
+        <div className="flex-[2_1_320px] min-w-0 bg-card border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-3">
           <div className="flex justify-between items-center">
             <h2 className="font-display text-[17px] font-semibold">Machine health</h2>
             <span className="text-xs text-muted">Telematics: mock feed</span>
@@ -207,7 +207,7 @@ function pct(from: number, to: number) {
 
 function Kpi({ label, value, note, noteClass }: { label: string; value: number; note: string; noteClass?: string }) {
   return (
-    <div className="bg-white border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-1.5">
+    <div className="bg-card border border-line rounded-[10px] px-4 py-3.5 flex flex-col gap-1.5">
       <span className="text-xs text-muted">{label}</span>
       <span className="font-mono text-[26px] font-medium">{value}</span>
       <span className={`text-xs ${noteClass ?? "text-muted"}`}>{note}</span>
@@ -230,7 +230,7 @@ function FilterBar({ filter, mediumCounts }: { filter: PipelineFilter; mediumCou
     return s ? `/?${s}` : "/";
   };
   const chip = (active: boolean) =>
-    `px-3 h-8 inline-flex items-center rounded-full border text-[13px] ${active ? "bg-brand text-white border-brand" : "bg-white border-line hover:bg-ground"}`;
+    `px-3 h-8 inline-flex items-center rounded-full border text-[13px] ${active ? "bg-brand text-white border-brand" : "bg-card border-line hover:bg-ground"}`;
   return (
     <section className="flex flex-wrap gap-x-8 gap-y-3" aria-label="Pipeline filters">
       <div className="flex flex-wrap items-center gap-2">

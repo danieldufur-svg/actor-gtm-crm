@@ -17,7 +17,7 @@ export function ImportForm({ channel, label = "Import leads" }: { channel?: stri
             name="file"
             accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             required
-            className="text-sm text-ink file:mr-3 file:h-10 file:px-4 file:rounded-md file:border file:border-line file:bg-white file:font-semibold"
+            className="text-sm text-ink file:mr-3 file:h-10 file:px-4 file:rounded-md file:border file:border-line file:bg-card file:font-semibold"
           />
         </label>
         <button disabled={pending} className="h-10 px-5 rounded-md bg-brand hover:bg-brand-dark text-white text-sm font-semibold disabled:opacity-60">
@@ -39,7 +39,7 @@ export function ImportForm({ channel, label = "Import leads" }: { channel?: stri
             </p>
           )}
           {state.skipped.length > 0 && (
-            <p className="text-[13px] text-[#7A5600]">
+            <p className="text-[13px] text-amber-text">
               Skipped {state.skipped.length} rows: {state.skipped.slice(0, 5).map((s) => `line ${s.line} (${s.reason})`).join(", ")}
             </p>
           )}

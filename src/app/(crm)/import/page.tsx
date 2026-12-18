@@ -19,13 +19,13 @@ export default function ImportPage() {
         </span>
       </header>
 
-      <section className="bg-white border border-line rounded-[10px] px-5 py-4 flex flex-col gap-3 max-w-[860px]">
+      <section className="bg-card border border-line rounded-[10px] px-5 py-4 flex flex-col gap-3 max-w-[860px]">
         <h2 className="font-display text-[17px] font-semibold">1. Start from the template</h2>
         <p className="text-sm text-muted">
           One row per company. Only <b className="text-ink">Company</b> is required. Column names can be loose
           (&ldquo;Company Name&rdquo;, &ldquo;Cell&rdquo;, &ldquo;CSLB #&rdquo; all work).
         </p>
-        <a href="/lead-template.csv" download className="self-start h-10 px-4 inline-flex items-center rounded-md border border-line bg-white text-sm font-semibold hover:bg-ground">
+        <a href="/lead-template.csv" download className="self-start h-10 px-4 inline-flex items-center rounded-md border border-line bg-card text-sm font-semibold hover:bg-ground">
           Download template (.csv, opens in Excel)
         </a>
         <ul className="text-[13px] text-muted list-disc pl-5 flex flex-col gap-0.5">
@@ -36,7 +36,7 @@ export default function ImportPage() {
         </ul>
       </section>
 
-      <section className="bg-white border border-line rounded-[10px] px-5 py-4 flex flex-col gap-3 max-w-[860px]">
+      <section className="bg-card border border-line rounded-[10px] px-5 py-4 flex flex-col gap-3 max-w-[860px]">
         <h2 className="font-display text-[17px] font-semibold">2. Upload it</h2>
         <ImportForm />
       </section>
@@ -49,7 +49,7 @@ export default function ImportPage() {
         </p>
       </div>
       {INBOUND_CHANNELS.map((c) => (
-        <section key={c.id} className="bg-white border border-line rounded-[10px] px-5 py-4 flex flex-col gap-3 max-w-[860px]">
+        <section key={c.id} className="bg-card border border-line rounded-[10px] px-5 py-4 flex flex-col gap-3 max-w-[860px]">
           <div className="flex flex-wrap justify-between gap-2 items-baseline">
             <h3 className="font-display text-[17px] font-semibold">{c.label}</h3>
             <span className="text-xs text-muted">
@@ -61,7 +61,7 @@ export default function ImportPage() {
         </section>
       ))}
 
-      <section className="bg-white border border-line rounded-[10px] px-5 py-4 flex flex-col gap-3 max-w-[860px]">
+      <section className="bg-card border border-line rounded-[10px] px-5 py-4 flex flex-col gap-3 max-w-[860px]">
         <div className="flex flex-wrap justify-between gap-2 items-baseline">
           <h3 className="font-display text-[17px] font-semibold">ENR ads → landing page</h3>
           <span className="text-xs text-muted">Arrives <b className="text-ink">Hot</b> · no upload needed</span>
@@ -82,13 +82,13 @@ export default function ImportPage() {
           )}
           <Link href="/?source=enr_ad" className="text-link hover:underline text-sm">See ENR leads on the pipeline →</Link>
         </div>
-        <p className="text-xs text-[#7A5600] bg-amber-soft rounded px-2 py-1.5">
+        <p className="text-xs text-amber-text bg-amber-soft rounded px-2 py-1.5">
           Prototype: the page sits behind the app password and is labelled as not affiliated with Actor. Going live means
           Actor hosting it on its own domain and buying the ENR placement.
         </p>
       </section>
 
-      <section className="bg-white border border-line rounded-[10px] px-5 py-4 flex flex-col gap-3 max-w-[860px]" aria-label="Sample data">
+      <section className="bg-card border border-line rounded-[10px] px-5 py-4 flex flex-col gap-3 max-w-[860px]" aria-label="Sample data">
         <h3 className="font-display text-[17px] font-semibold">Sample data</h3>
         <p className="text-[13px] text-muted">
           Companies marked <b>Sample</b> are made up, there to show how the CRM works. Remove them once your real leads are

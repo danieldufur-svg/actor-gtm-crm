@@ -1,22 +1,29 @@
 @import "tailwindcss";
 
 @theme {
-  /* Matched to labs.actor: white surfaces, near-black ink, grey copy, warm stone, Inter throughout. */
-  --color-ground: #f6f5f2;
-  --color-ink: #141414;
-  --color-muted: #5f5f5f;
-  --color-line: #e6e4df;
-  --color-panel: #ffffff;
-  --color-stone: #c9c4ba;
-  --color-stone-soft: #efede8;
+  /* Dark theme, matching the interactive demo in dark mode. Blue for buttons, colour only on data. */
+  --color-ground: #121315;
+  --color-card: #1b1d20;
+  --color-soft: #202226;
+  --color-chip: #2a2d33;
+  --color-inverse: #0d0e10;
+  --color-ink: #ecedef;
+  --color-muted: #a3a7ae;
+  --color-line: #2c2f33;
+  --color-panel: #121315;
+  --color-stone: #3a3d42;
+  --color-stone-soft: #26282b;
   --color-amber: #f2a900;
-  --color-amber-soft: #fff3d1;
-  --color-live: #1f7a4d;
-  --color-live-soft: #e6f4ec;
-  --color-quiet: #b4231b;
-  --color-quiet-soft: #fdecea;
-  --color-link: #141414;
-  --color-brand: #2563eb; /* buttons and selected filters */
+  --color-amber-soft: #3a3018;
+  --color-amber-text: #f2c14e;
+  --color-live: #5fd39a;
+  --color-live-soft: #16362a;
+  --color-quiet: #ff8a80;
+  --color-quiet-soft: #3a1d1b;
+  --color-blue-soft: #1e2a44;
+  --color-blue-text: #afc4ff;
+  --color-link: #ecedef;
+  --color-brand: #2563eb;
   --color-brand-dark: #1d4ed8;
 
   --font-sans: "Inter Variable", system-ui, sans-serif;
@@ -42,3 +49,5 @@ h1.font-display {
 .text-link {
   text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
 }
+
+html { color-scheme: dark; }

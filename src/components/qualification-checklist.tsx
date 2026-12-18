@@ -6,8 +6,8 @@ import { fitSummary, QUALIFICATION_CRITERIA, SITE_QUALIFICATION_CRITERIA, type C
 import { PIPELINES } from "@/lib/rentals";
 
 const BTN = {
-  yes: { on: "bg-live text-white border-live", off: "bg-white text-ink border-line hover:border-live" },
-  no: { on: "bg-quiet text-white border-quiet", off: "bg-white text-ink border-line hover:border-quiet" },
+  yes: { on: "bg-live text-inverse border-live", off: "bg-card text-ink border-line hover:border-live" },
+  no: { on: "bg-quiet text-inverse border-quiet", off: "bg-card text-ink border-line hover:border-quiet" },
 } as const;
 
 /** Yes / No buttons per question; clicking the chosen answer again clears it. Saves on click. */
@@ -62,13 +62,13 @@ function Checklist({
 }) {
   const fit = fitSummary(q, criteria);
   return (
-    <section className="bg-white border border-line rounded-xl" aria-label={title}>
+    <section className="bg-card border border-line rounded-xl" aria-label={title}>
       <div className="flex flex-wrap gap-3 justify-between items-center px-5 py-4 border-b border-line">
         <div className="flex flex-col gap-0.5">
           <h2 className="font-display text-lg font-semibold">{title}</h2>
           <span className="text-xs text-muted">{subtitle}</span>
         </div>
-        <span className={`font-mono text-sm px-2.5 py-1 rounded-full ${fit.failed ? "bg-quiet-soft text-quiet" : fit.met === fit.total ? "bg-live-soft text-live" : "bg-[#EEF1F6]"}`}>
+        <span className={`font-mono text-sm px-2.5 py-1 rounded-full ${fit.failed ? "bg-quiet-soft text-quiet" : fit.met === fit.total ? "bg-live-soft text-live" : "bg-chip"}`}>
           {fit.met}/{fit.total} yes{fit.failed ? ` · ${fit.failed} no` : ""}
         </span>
       </div>
@@ -115,7 +115,7 @@ export function PipelineSelect({ accountId, value, name }: { accountId: string; 
       <select
         value={v}
         aria-label={`${name}: pipeline`}
-        className="h-9 rounded-md border border-line bg-white px-2 text-sm text-ink"
+        className="h-9 rounded-md border border-line bg-card px-2 text-sm text-ink"
         onChange={(e) => {
           const next = e.target.value;
           start(async () => {

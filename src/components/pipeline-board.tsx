@@ -86,7 +86,7 @@ export function PipelineBoard({ cards, kind = "demo" }: { cards: PipelineCard[];
               }}
               onDragLeave={() => setOver((o) => (o === s ? null : o))}
               onDrop={(e) => onDrop(e, s)}
-              className={`flex-[1_0_180px] flex flex-col gap-2.5 rounded-lg p-1 -m-1 transition-colors ${highlight ? "bg-[#E7EEFB] outline-2 outline-dashed outline-link" : ""} ${dragging && !droppable ? "opacity-60" : ""}`}
+              className={`flex-[1_0_180px] flex flex-col gap-2.5 rounded-lg p-1 -m-1 transition-colors ${highlight ? "bg-blue-soft outline-2 outline-dashed outline-link" : ""} ${dragging && !droppable ? "opacity-60" : ""}`}
             >
               <div className={`flex flex-col gap-0.5 ${s === "live" || s === "on_rent" || s === "won" ? "text-live" : s === "lost" ? "text-quiet" : "text-muted"}`}>
                 <div className="flex justify-between text-xs font-semibold tracking-[.06em] uppercase">
@@ -105,7 +105,7 @@ export function PipelineBoard({ cards, kind = "demo" }: { cards: PipelineCard[];
       {toast && (
         <div
           role="status"
-          className={`fixed left-1/2 -translate-x-1/2 bottom-6 z-50 rounded-lg px-4 py-2.5 text-sm shadow-lg ${toast.ok ? "bg-ink text-white" : "bg-quiet text-white"}`}
+          className={`fixed left-1/2 -translate-x-1/2 bottom-6 z-50 rounded-lg px-4 py-2.5 text-sm shadow-lg ${toast.ok ? "bg-inverse text-white" : "bg-quiet text-inverse"}`}
           onAnimationEnd={() => setToast(null)}
           style={{ animation: "fadeout 3.2s forwards" }}
         >
@@ -127,7 +127,7 @@ function Card({ c, columns, onMove, onDragStart, onDragEnd }: { c: PipelineCard;
         onDragStart();
       }}
       onDragEnd={onDragEnd}
-      className={`bg-white border rounded-lg p-3 flex flex-col gap-2 ${c.movable ? "cursor-grab active:cursor-grabbing" : ""} ${live ? "border-[#BFE3CD]" : c.quietDays ? "border-[#F2C9C5]" : "border-line"}`}
+      className={`bg-card border rounded-lg p-3 flex flex-col gap-2 ${c.movable ? "cursor-grab active:cursor-grabbing" : ""} ${live ? "border-[#2b5b44]" : c.quietDays ? "border-[#5a2a26]" : "border-line"}`}
     >
       <div className="flex gap-2 items-start">
         <span className="pt-0.5"><QualifiedCheckbox accountId={c.id} qualified={c.qualified} name={c.name} /></span>
@@ -154,12 +154,12 @@ function Card({ c, columns, onMove, onDragStart, onDragEnd }: { c: PipelineCard;
           {SOURCE_LABEL[c.source] ?? c.source}
           {c.city ? ` · ${c.city}` : ""}
         </span>
-        <span className="bg-[#EEF1F6] px-[7px] py-0.5 rounded font-medium">
+        <span className="bg-chip px-[7px] py-0.5 rounded font-medium">
           {companyTypeShort(c.type)}
           {c.companySize ? ` · ${c.companySize}` : ""}
         </span>
-        {c.category && <span className="bg-[#E7EEFB] px-[7px] py-0.5 rounded">{categoryLabel(c.category)}</span>}
-        {c.outreachMedium && <span className="bg-[#F3E9FB] px-[7px] py-0.5 rounded">{mediumLabel(c.outreachMedium)}</span>}
+        {c.category && <span className="bg-blue-soft px-[7px] py-0.5 rounded">{categoryLabel(c.category)}</span>}
+        {c.outreachMedium && <span className="bg-[#2F2340] px-[7px] py-0.5 rounded">{mediumLabel(c.outreachMedium)}</span>}
         {c.streaming > 0 && <span className="bg-live-soft text-live px-[7px] py-0.5 rounded">● {c.streaming} streaming</span>}
         {c.quiet > 0 && <span className="bg-quiet-soft text-quiet px-[7px] py-0.5 rounded">● {c.quiet} quiet</span>}
       </div>
@@ -182,7 +182,7 @@ function Card({ c, columns, onMove, onDragStart, onDragEnd }: { c: PipelineCard;
           <select
             value=""
             onChange={(e) => e.target.value && onMove(c, e.target.value)}
-            className="h-7 flex-1 rounded border border-line bg-white px-1 text-[11px] text-ink"
+            className="h-7 flex-1 rounded border border-line bg-card px-1 text-[11px] text-ink"
             aria-label={`Move ${c.name} to another stage`}
           >
             <option value="">{columns.find((col) => col.id === c.stage)?.label ?? c.stage}</option>

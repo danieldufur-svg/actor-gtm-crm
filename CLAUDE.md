@@ -102,7 +102,8 @@ Pipeline stages (Demos pipeline), in order: `sourced → contacted → site_visi
   sign-in is the `/login` page (session cookie holds a hash of the password, 30 days; `src/lib/session.ts`);
   HTTP Basic auth still works for scripts.
 - No secrets in code or commits; use `.env.local` (git-ignored) and `.env.example`.
-- Visual direction: matched to labs.actor — white surfaces on ground `#F6F5F2`, ink `#141414`, Inter for
-  body and headings (medium weight, tight tracking), JetBrains Mono numbers, 4px corners, blue `#2563EB`
-  buttons and selected filters; colour only on data: live green `#1F7A4D`, quiet red `#B4231B`, amber for
+- Visual direction: dark theme matching the interactive demo in dark mode — ground `#121315`, cards `#1B1D20`,
+  ink `#ECEDEF`, muted `#A3A7AE`, lines `#2C2F33` (tokens in `src/app/globals.css`; use `bg-card`, never
+  `bg-white`), Inter headings (medium, tight tracking), JetBrains Mono numbers, 4px corners, blue `#2563EB`
+  buttons and selected filters; colour only on data: live green `#5FD39A`, quiet red `#FF8A80`, amber for
   charts and pending/mock tags. No Actor logo (prototype, "not an official Actor product").

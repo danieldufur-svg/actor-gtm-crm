@@ -32,7 +32,7 @@ function Mock() {
 
 function Tile({ label, value, note, dark, mock }: { label: string; value: string | number; note?: string; dark?: boolean; mock?: boolean }) {
   return (
-    <div className={`rounded-[10px] px-4 py-3.5 flex flex-col gap-1.5 ${dark ? "bg-ink text-white" : "bg-white border border-line"}`}>
+    <div className={`rounded-[10px] px-4 py-3.5 flex flex-col gap-1.5 ${dark ? "bg-inverse text-white" : "bg-card border border-line"}`}>
       <span className={`text-xs flex items-center gap-1.5 ${dark ? "text-[#C9CBD0]" : "text-muted"}`}>{label}{mock && <Mock />}</span>
       <span className={`font-mono text-[26px] font-medium ${dark ? "text-amber" : ""}`}>{value}</span>
       {note && <span className={`text-xs ${dark ? "text-[#C9CBD0]" : "text-muted"}`}>{note}</span>}
@@ -42,7 +42,7 @@ function Tile({ label, value, note, dark, mock }: { label: string; value: string
 
 function Card({ title, sub, mock, children }: { title: string; sub?: string; mock?: boolean; children: React.ReactNode }) {
   return (
-    <section className="bg-white border border-line rounded-[10px] p-4 flex flex-col gap-3 min-w-0">
+    <section className="bg-card border border-line rounded-[10px] p-4 flex flex-col gap-3 min-w-0">
       <div className="flex flex-col gap-0.5">
         <h2 className="font-display text-[17px] font-semibold flex items-center gap-2">{title}{mock && <Mock />}</h2>
         {sub && <span className="text-xs text-muted">{sub}</span>}
@@ -151,7 +151,7 @@ async function AnalyticsData() {
           <LineChart data={a.mock.liveMachines} unit="live machines" />
         </Card>
         <Card title="Operator data collected" sub="Hours of operator data per week from live machines" mock>
-          <BarChart data={a.mock.dataHours} unit="hours" color="#1F7A4D" />
+          <BarChart data={a.mock.dataHours} unit="hours" color="#5FD39A" />
         </Card>
         <Card title="Machine rental pipeline" sub={`Actor Fleet · ${a.rentals.total} customers · ${a.rentals.machinesOut} machine${a.rentals.machinesOut === 1 ? "" : "s"} out on rent`}>
           <ul className="flex flex-col gap-2.5">

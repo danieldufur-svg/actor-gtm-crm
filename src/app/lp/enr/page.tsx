@@ -54,12 +54,12 @@ export default function EnrLandingPage({ searchParams }: { searchParams: SearchP
               ))}
             </div>
             <div className="mt-3 flex h-2.5 rounded overflow-hidden" aria-hidden="true">
-              <div className="bg-white" style={{ flex: 24 }} /><div className="bg-amber" style={{ flex: 9 }} /><div className="bg-[#7C8BA8]" style={{ flex: 5 }} /><div className="bg-[#3a3d42]" style={{ flex: 8 }} />
+              <div className="bg-card" style={{ flex: 24 }} /><div className="bg-amber" style={{ flex: 9 }} /><div className="bg-[#7C8BA8]" style={{ flex: 5 }} /><div className="bg-[#3a3d42]" style={{ flex: 8 }} />
             </div>
           </div>
         </section>
 
-        <section className="bg-white text-ink rounded-2xl p-7 shadow-2xl flex flex-col gap-4" aria-labelledby="form-title">
+        <section className="bg-card text-ink rounded-2xl p-7 shadow-2xl flex flex-col gap-4" aria-labelledby="form-title">
           <h2 id="form-title" className="font-display text-2xl font-semibold">Request a demo</h2>
           <p className="text-sm text-muted">Tell us about your fleet. We reply within one business day.</p>
           <Suspense fallback={<p className="text-sm text-muted">Loading form…</p>}>

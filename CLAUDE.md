@@ -26,6 +26,8 @@ heavy equipment (excavators, wheel loaders). The CRM tracks every deployment
   (`src/lib/inbound.ts`; Meta Leads Center exports are UTF-16/tab and use full_name, phone_number...).
   `enr_ad` arrives from the landing page at `/lp/enr` (UTM tags on the ad link go onto the timeline).
   The landing page is a labelled prototype behind `APP_PASSWORD`; never make it public under Actor's name.
+- **Installable on phones** (PWA): `src/app/manifest.ts`, icons in `public/icons/` + `src/app/apple-icon.png` (generic
+  bar-chart mark, no Actor logo); on small screens the sidebar becomes a top bar with a Menu button (`mobile-menu.tsx`).
 - CRM screens live in the `src/app/(crm)` route group (sidebar layout); standalone pages like `/lp/enr` sit outside it.
 - **ENR Top 400** (`/enr`, logic `src/lib/enr.ts`, import `src/integrations/enr/`, `npm run import:enr -- list.csv`): firms with
   ≥25% industrial/petroleum revenue are labelled **Petroleum**, ≥25% telecom (ENR counts data centers there) **Data centers**

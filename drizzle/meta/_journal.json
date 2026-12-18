@@ -92,6 +92,13 @@
       "when": 1797577579153,
       "tag": "0012_wet_shotgun",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797578566211,
+      "tag": "0013_sharp_king_cobra",
+      "breakpoints": true
     }
   ]
 }

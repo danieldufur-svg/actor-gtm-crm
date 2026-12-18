@@ -45,6 +45,7 @@ export const leadSource = pgEnum("lead_source", [
   "website_demo",
   "instagram_ad",
   "enr_ad",
+  "enr_top_400",
 ]);
 
 export const channel = pgEnum("channel", ["email", "sms", "phone", "in_person"]);
@@ -212,6 +213,26 @@ export const licenses = pgTable("licenses", {
   expiresOn: date("expires_on"),
   ...timestamps,
 });
+
+/** ENR Top 400 firms kept for petroleum / telecom work (src/lib/enr.ts). Businesses only. */
+export const enrFirms = pgTable(
+  "enr_firms",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    listYear: integer("list_year").notNull(),
+    rank: integer("rank").notNull(),
+    name: text("name").notNull(),
+    location: text("location"),
+    revenueMil: real("revenue_mil"),
+    newContractsMil: real("new_contracts_mil"),
+    industrialPetroleumPct: integer("industrial_petroleum_pct").notNull().default(0),
+    telecomPct: integer("telecom_pct").notNull().default(0),
+    markets: jsonb("markets").$type<Record<string, number>>().notNull().default({}),
+    accountId: uuid("account_id").references(() => accounts.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("enr_firms_year_name").on(t.listYear, t.name)],
+);
 
 export const syncRuns = pgTable("sync_runs", {
   id: uuid("id").primaryKey().defaultRandom(),

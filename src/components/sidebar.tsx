@@ -2,6 +2,7 @@ import { NavLinks } from "./nav-links";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { getIntegrationStatus } from "@/lib/queries";
+import Link from "next/link";
 
 
 const DOT = { live: "text-live", mock: "text-amber-text", error: "text-quiet", planned: "text-[#8a8d94]" };
@@ -35,7 +36,7 @@ async function Integrations() {
   return list.map((i) => (
     <div key={i.name} className="flex flex-col gap-0.5">
       <div className="flex justify-between gap-2">
-        <span>{i.name}</span>
+        {i.href ? <Link href={i.href} className="underline decoration-line underline-offset-2 hover:text-white">{i.name}</Link> : <span>{i.name}</span>}
         <span className={DOT[i.status]}>● {i.status}</span>
       </div>
       {i.detail && <span className="text-[11px] text-muted">{i.detail}</span>}

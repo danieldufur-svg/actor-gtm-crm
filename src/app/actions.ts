@@ -520,3 +520,33 @@ export async function addMachinesBulk(formData: FormData): Promise<void> {
   await db.insert(schema.activities).values({ accountId, kind: "system", integration: "machines", summary: `Added ${total} machines from a pasted list` });
   refresh();
 }
+
+export type EnrImportResult =
+  | { status: "idle" }
+  | { status: "error"; message: string }
+  | { status: "done"; read: number; kept: number; leadsCreated: number; labelled: number };
+
+/** ENR Top 400 page: upload the list (.csv / .xlsx) or paste it; petroleum + telecom firms land on the Demos pipeline. */
+export async function importEnrAction(_prev: EnrImportResult, formData: FormData): Promise<EnrImportResult> {
+  const file = formData.get("file");
+  const pasted = String(formData.get("csv") ?? "");
+  let csv = pasted;
+  if (file instanceof File && file.size > 0) {
+    if (file.size > 900_000) return { status: "error", message: "That file is over 900 KB." };
+    try {
+      const buf = await file.arrayBuffer();
+      csv = /\.xlsx$/i.test(file.name) ? await xlsxToCsv(buf) : decodeText(buf);
+    } catch {
+      return { status: "error", message: "Couldn't read that file. Save it as .csv or .xlsx and try again." };
+    }
+  }
+  if (!csv.trim()) return { status: "error", message: "Choose the spreadsheet first." };
+  const { parseEnrCsv } = await import("@/lib/enr");
+  const { rows } = parseEnrCsv(csv);
+  if (rows.length === 0) return { status: "error", message: "No rows found. The sheet needs rank, firm, industrial_petroleum and telecom columns." };
+  const year = Number(formData.get("year")) || 2026;
+  const { importEnrFirms } = await import("@/integrations/enr/import");
+  const stats = await importEnrFirms(await getDb(), rows, year);
+  refresh();
+  return { status: "done", ...stats };
+}

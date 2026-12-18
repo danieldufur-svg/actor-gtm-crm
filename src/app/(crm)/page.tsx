@@ -23,6 +23,7 @@ const CHANNELS = [
   { id: "website_demo", label: "Website demo" },
   { id: "instagram_ad", label: "Instagram ad" },
   { id: "enr_ad", label: "ENR ads" },
+  { id: "enr_top_400", label: "ENR Top 400" },
   { id: "job_posting", label: "Operator job openings" },
   { id: "permit", label: "Permits" },
   { id: "cslb", label: "CSLB" },

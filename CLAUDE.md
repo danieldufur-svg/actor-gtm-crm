@@ -27,6 +27,10 @@ heavy equipment (excavators, wheel loaders). The CRM tracks every deployment
   `enr_ad` arrives from the landing page at `/lp/enr` (UTM tags on the ad link go onto the timeline).
   The landing page is a labelled prototype behind `APP_PASSWORD`; never make it public under Actor's name.
 - CRM screens live in the `src/app/(crm)` route group (sidebar layout); standalone pages like `/lp/enr` sit outside it.
+- **ENR Top 400** (`/enr`, logic `src/lib/enr.ts`, import `src/integrations/enr/`, `npm run import:enr -- list.csv`): firms with
+  ≥25% industrial/petroleum revenue are labelled **Petroleum**, ≥25% telecom (ENR counts data centers there) **Data centers**
+  (`accounts.category`; both → bigger share); each becomes a Sourced lead on the Demos pipeline, source `enr_top_400`.
+  The list is ENR's copyrighted data: upload it, never commit it to the repo.
 - **Permit signal**: a city grading/excavation permit matched to a contractor.
 
 - **Prospect category** (`accounts.category`, e.g. Warehouses) and **medium of contact**

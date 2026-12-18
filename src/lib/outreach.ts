@@ -3,7 +3,11 @@
  * filters, cards and the CSV importer; no migration needed (stored as text, validated here).
  */
 
-export const PROSPECT_CATEGORIES = [{ id: "warehouses", label: "Warehouses" }] as const;
+export const PROSPECT_CATEGORIES = [
+  { id: "warehouses", label: "Warehouses" },
+  { id: "petroleum", label: "Petroleum" },
+  { id: "data_centers", label: "Data centers" },
+] as const;
 
 export const CONTACT_MEDIUMS = [
   { id: "cold_email", label: "Cold email" },

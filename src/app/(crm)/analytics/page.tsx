@@ -9,7 +9,7 @@ import { BarChart, LineChart } from "@/components/charts";
 const SOURCE: Record<string, string> = {
   permit: "City permits", cslb: "CSLB list", places: "Places", dealer_network: "Dealer network", walk_up: "Walk-up",
   referral: "Referral", fleet_rental: "Fleet rental", manual_import: "Imports & phone", job_posting: "Operator job openings",
-  website_demo: "Website demo", instagram_ad: "Instagram ad", enr_ad: "ENR ad",
+  website_demo: "Website demo", instagram_ad: "Instagram ad", enr_ad: "ENR ad", enr_top_400: "ENR Top 400",
 };
 
 export default function AnalyticsPage() {

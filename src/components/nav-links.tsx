@@ -11,6 +11,7 @@ const NAV = [
   { href: "/contacts", label: "Contacts" },
   { href: "/accounts", label: "Companies" },
   { href: "/jobs", label: "Operator job openings" },
+  { href: "/enr", label: "ENR Top 400" },
   { href: "/import", label: "Import leads" },
   { href: "#", label: "Machines" },
   { href: "#", label: "Deployments" },

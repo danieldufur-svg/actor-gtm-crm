@@ -16,7 +16,8 @@
     "import:cslb": "tsx scripts/import-cslb.mts",
     "import:vcf": "tsx scripts/import-vcf.mts",
     "import:jobs": "tsx scripts/import-jobs.mts",
-    "vercel-build": "npm run db:migrate && tsx scripts/seed-if-empty.mts && tsx scripts/add-sample-warehouses.mts && next build"
+    "vercel-build": "npm run db:migrate && tsx scripts/seed-if-empty.mts && tsx scripts/add-sample-warehouses.mts && next build",
+    "import:enr": "tsx scripts/import-enr.mts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",

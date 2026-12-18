@@ -175,13 +175,13 @@ export async function getPipeline(now = new Date(), filter: PipelineFilter = {},
   };
 }
 
-export type IntegrationStatus = { name: string; status: "live" | "mock" | "error" | "planned"; detail: string };
+export type IntegrationStatus = { name: string; status: "live" | "mock" | "error" | "planned"; detail: string; href?: string };
 
 export async function getIntegrationStatus(): Promise<IntegrationStatus[]> {
   const db = await getDb();
   const lastRun = async (integration: string) =>
     (await db.select().from(syncRuns).where(eq(syncRuns.integration, integration)).orderBy(desc(syncRuns.startedAt)).limit(1))[0];
-  const [jobsFeedRun, permitsRun, cslbRun, phoneRun, webRun, igRun, enrRun, [{ n: enrLeads }], [{ n: licenseCount }], [{ n: permitCount }]] = await Promise.all([
+  const [jobsFeedRun, permitsRun, cslbRun, phoneRun, webRun, igRun, enrRun, enrTopRun, [{ n: enrLeads }], [{ n: licenseCount }], [{ n: permitCount }]] = await Promise.all([
     lastRun("jobs_feed"),
     lastRun("permits"),
     lastRun("cslb"),
@@ -189,6 +189,7 @@ export async function getIntegrationStatus(): Promise<IntegrationStatus[]> {
     lastRun("website_demo"),
     lastRun("instagram_ad"),
     lastRun("enr_ad"),
+    lastRun("enr_top_400"),
     db.select({ n: sql<number>`count(*)::int` }).from(accounts).where(eq(accounts.source, "enr_ad")),
     db.select({ n: sql<number>`count(*)::int` }).from(licenses),
     db.select({ n: sql<number>`count(*)::int` }).from(permits).where(and(eq(permits.tier, "lead"))),
@@ -227,6 +228,12 @@ export async function getIntegrationStatus(): Promise<IntegrationStatus[]> {
       name: "ENR ads → landing page",
       status: "mock",
       detail: enrRun ? `${enrLeads} leads · last ${time(enrRun.finishedAt)}` : "prototype page ready",
+    },
+    {
+      name: "ENR Top 400",
+      status: enrTopRun ? "live" : "planned",
+      detail: enrTopRun ? `${enrTopRun.stats.kept ?? 0} petroleum + data center firms · ${time(enrTopRun.finishedAt)}` : "upload the list",
+      href: "/enr",
     },
     {
       name: "Phone contacts",
@@ -523,4 +530,14 @@ export async function getAnalytics(now = new Date()) {
       booked: r.filter((x) => ["booked", "on_rent", "returned"].includes(x.stage)).length,
     },
   };
+}
+
+export async function getEnrFirms() {
+  const db = await getDb();
+  const { enrFirms } = schema;
+  return db
+    .select({ f: enrFirms, stage: accounts.stage, accountName: accounts.name, category: accounts.category })
+    .from(enrFirms)
+    .leftJoin(accounts, eq(enrFirms.accountId, accounts.id))
+    .orderBy(enrFirms.rank);
 }

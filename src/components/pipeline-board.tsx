@@ -13,7 +13,7 @@ import { FitPicker, QualifiedCheckbox, TemperaturePicker } from "./lead-controls
 const SOURCE_LABEL: Record<string, string> = {
   permit: "Permit", cslb: "CSLB", places: "Places", dealer_network: "Dealer network", walk_up: "Walk-up",
   referral: "Referral", fleet_rental: "Fleet renter", manual_import: "Added", job_posting: "Operator job opening",
-  website_demo: "Website demo", instagram_ad: "Instagram ad", enr_ad: "ENR ad",
+  website_demo: "Website demo", instagram_ad: "Instagram ad", enr_ad: "ENR ad", enr_top_400: "ENR Top 400",
 };
 
 type Move = { id: string; to: string };

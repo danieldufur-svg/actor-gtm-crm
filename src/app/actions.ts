@@ -628,3 +628,15 @@ export async function runEnrichColumnAction(field: string): Promise<void> {
   await runEnrichColumn(await getDb(), field);
   refresh();
 }
+
+/** ENR page: move every ENR Top 400 lead still on the Demos pipeline to the Sales pipeline (as Prospect). */
+export async function moveEnrToSales(): Promise<void> {
+  const db = await getDb();
+  const moved = await db
+    .update(schema.accounts)
+    .set({ pipeline: "sales", salesStage: "prospect", updatedAt: new Date() })
+    .where(and(eq(schema.accounts.source, "enr_top_400"), eq(schema.accounts.pipeline, "demo")))
+    .returning({ id: schema.accounts.id });
+  if (moved.length) await db.insert(schema.activities).values(moved.map((m) => ({ accountId: m.id, kind: "system" as const, integration: "enr_top_400", summary: "Moved to the Sales pipeline" })));
+  refresh();
+}

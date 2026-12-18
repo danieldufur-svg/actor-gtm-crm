@@ -5,7 +5,10 @@ import { getEnrFirms } from "@/lib/queries";
 import { ENR_MIN_SHARE, formatRevenue } from "@/lib/enr";
 import { categoryLabel } from "@/lib/outreach";
 import { STAGE_LABEL } from "@/lib/pipeline";
+import { stageLabelOf } from "@/lib/rentals";
 import { EnrImportForm } from "./enr-import-form";
+import { moveEnrToSales } from "@/app/actions";
+import { SubmitButton } from "@/components/submit-button";
 
 type SearchParams = Promise<{ label?: string }>;
 
@@ -24,7 +27,7 @@ export default function EnrPage({ searchParams }: { searchParams: SearchParams }
           The largest US contractors by 2025 construction revenue, kept only when at least {ENR_MIN_SHARE}% of revenue is
           industrial/petroleum work (labelled <b className="text-ink">Petroleum</b>) or telecom work, which ENR counts as
           transmission lines, towers and data centers (labelled <b className="text-ink">Data centers</b>). Each one is a
-          Sourced lead on the Demos pipeline.
+          Prospect on the Sales pipeline.
         </span>
       </header>
 
@@ -64,7 +67,12 @@ async function Firms({ searchParams }: { searchParams: SearchParams }) {
             );
           })}
         </div>
-        <a href="/enr/export" className="text-[13px] text-link underline">Download as spreadsheet (.csv)</a>
+        <div className="flex gap-3 items-center">
+          {all.some((r) => r.pipeline === "demo") && (
+            <form action={moveEnrToSales}><SubmitButton label="Move all to Sales pipeline" pendingLabel="Moving…" /></form>
+          )}
+          <a href="/enr/export" className="text-[13px] text-link underline">Download as spreadsheet (.csv)</a>
+        </div>
       </div>
       <div className="bg-card border border-line rounded-[4px] overflow-x-auto">
         <table className="w-full text-sm">
@@ -81,7 +89,7 @@ async function Firms({ searchParams }: { searchParams: SearchParams }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ f, stage, category }) => (
+            {rows.map(({ f, stage, category, pipeline, salesStage }) => (
               <tr key={f.id} className="border-b border-line last:border-0">
                 <td className="px-3 py-2 font-mono text-muted">{f.rank}</td>
                 <td className="px-3 py-2">
@@ -92,7 +100,7 @@ async function Firms({ searchParams }: { searchParams: SearchParams }) {
                 <td className={`px-3 py-2 font-mono text-right ${f.industrialPetroleumPct >= ENR_MIN_SHARE ? "text-ink" : "text-muted"}`}>{f.industrialPetroleumPct}%</td>
                 <td className={`px-3 py-2 font-mono text-right ${f.telecomPct >= ENR_MIN_SHARE ? "text-ink" : "text-muted"}`}>{f.telecomPct}%</td>
                 <td className="px-3 py-2">{category && <span className="bg-blue-soft text-blue-text px-[7px] py-0.5 rounded text-xs">{categoryLabel(category)}</span>}</td>
-                <td className="px-3 py-2 text-muted">{stage ? STAGE_LABEL[stage] : "—"}</td>
+                <td className="px-3 py-2 text-muted">{pipeline === "sales" ? `Sales · ${stageLabelOf("sales", salesStage ?? "prospect")}` : stage ? STAGE_LABEL[stage] : "—"}</td>
               </tr>
             ))}
           </tbody>

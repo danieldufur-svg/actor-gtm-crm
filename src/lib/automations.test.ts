@@ -31,7 +31,8 @@ describe("planDrafts", () => {
     expect(planDrafts([acct({ stage: "contacted", lastTouchAt: day(5) })], [], all, now)).toEqual([]);
   });
   it("runs the dealer sequence on sales prospects", () => {
-    expect(planDrafts([acct({ pipeline: "sales", stage: "prospect" })], [], all, now)[0]).toMatchObject({ sequenceId: "dealer", step: 1 });
+    expect(planDrafts([acct({ pipeline: "sales", stage: "prospect", type: "dealer" })], [], all, now)[0]).toMatchObject({ sequenceId: "dealer", step: 1 });
+    expect(planDrafts([acct({ pipeline: "sales", stage: "prospect", type: "general_contractor" })], [], all, now)[0]).toMatchObject({ sequenceId: "intro", step: 1 });
   });
   it("respects switched-off rules", () => {
     expect(planDrafts([acct({})], [], new Set<RuleId>(["hot_site_visit"]), now)).toEqual([]);

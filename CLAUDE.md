@@ -31,7 +31,7 @@ heavy equipment (excavators, wheel loaders). The CRM tracks every deployment
 - CRM screens live in the `src/app/(crm)` route group (sidebar layout); standalone pages like `/lp/enr` sit outside it.
 - **ENR Top 400** (`/enr`, logic `src/lib/enr.ts`, import `src/integrations/enr/`, `npm run import:enr -- list.csv`): firms with
   ≥25% industrial/petroleum revenue are labelled **Petroleum**, ≥25% telecom (ENR counts data centers there) **Data centers**
-  (`accounts.category`; both → bigger share); each becomes a Sourced lead on the Demos pipeline, source `enr_top_400`.
+  (`accounts.category`; both → bigger share); each becomes a Prospect on the Sales pipeline, source `enr_top_400`.
   The list is ENR's copyrighted data: upload it, never commit it to the repo.
 - **Email automations** (Clay-style): sequences in `src/lib/sequences.ts` (merge fields), trigger rules in
   `src/lib/automations.ts` (new lead → intro, Hot → site visit, quiet 14 d → check-in, Sales prospect → dealer), runner

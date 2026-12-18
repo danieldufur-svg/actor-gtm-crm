@@ -31,8 +31,8 @@ export function EnrImportForm() {
       {state.status === "done" && (
         <p role="status" className="text-sm">
           Read {state.read} firms; kept <b className="text-live">{state.kept}</b> with petroleum or telecom work.{" "}
-          {state.leadsCreated} new leads on the Demos pipeline{state.labelled > 0 && `, ${state.labelled} existing companies labelled`}.{" "}
-          <Link href="/?source=enr_top_400" className="text-link underline">See them on the pipeline →</Link>
+          {state.leadsCreated} new prospects on the Sales pipeline{state.labelled > 0 && `, ${state.labelled} existing companies labelled`}.{" "}
+          <Link href="/sales" className="text-link underline">See them on the pipeline →</Link>
         </p>
       )}
     </>

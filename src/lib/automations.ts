@@ -6,10 +6,10 @@
 import { sequenceById } from "./sequences";
 
 export const RULES = [
-  { id: "new_lead_intro", label: "New lead → intro sequence", sequence: "intro", description: "Sourced leads on the Demos pipeline get step 1 at once; steps 2 and 3 come 3 and 7 days after you send the one before, unless they've moved on." },
+  { id: "new_lead_intro", label: "New lead → intro sequence", sequence: "intro", description: "Sourced leads on the Demos pipeline (and non-dealer Sales prospects) get step 1 at once; steps 2 and 3 come 3 and 7 days after you send the one before, unless they've moved on." },
   { id: "hot_site_visit", label: "Marked Hot → book the site visit", sequence: "hot_site_visit", description: "When you mark a Sourced or Contacted lead Hot, a site-visit email is drafted." },
   { id: "quiet_revive", label: "Gone quiet 14 days → check in", sequence: "revive", description: "Contacted or Site-visit deals with no real touch for 14 days get a check-in (at most once a month)." },
-  { id: "sales_dealer", label: "Sales prospect → dealer sequence", sequence: "dealer", description: "Prospects on the Sales pipeline get the dealer partnership email, and a follow-up 5 days after you send it." },
+  { id: "sales_dealer", label: "Sales prospect → dealer sequence", sequence: "dealer", description: "Dealers and rental fleets on the Sales pipeline get the dealer partnership email, and a follow-up 5 days after you send it. Other Sales prospects (like the ENR contractors) get the intro sequence." },
 ] as const;
 export type RuleId = (typeof RULES)[number]["id"];
 export const isRuleId = (v: unknown): v is RuleId => RULES.some((r) => r.id === v);
@@ -23,6 +23,7 @@ export type AccountSnapshot = {
   lastTouchAt: Date | null; // last real (non-system) activity
   createdAt: Date;
   contactId: string | null;
+  type?: string | null; // accounts.type: dealers and rental fleets get the dealer sequence
 };
 export type PlannedDraft = { accountId: string; contactId: string | null; rule: RuleId; sequenceId: string; step: number };
 
@@ -56,11 +57,12 @@ export function planDrafts(accts: AccountSnapshot[], drafts: DraftLike[], enable
       push("hot_site_visit", "hot_site_visit", 1);
       continue;
     }
-    if (enabled.has("new_lead_intro") && a.pipeline === "demo" && a.stage === "sourced") {
+    const dealerish = /dealer|fleet_renter|fleet_owner/.test(a.type ?? "");
+    if (enabled.has("new_lead_intro") && ((a.pipeline === "demo" && a.stage === "sourced") || (a.pipeline === "sales" && a.stage === "prospect" && !dealerish))) {
       const n = nextStep(list, "intro");
       if (n) { push("new_lead_intro", "intro", n); continue; }
     }
-    if (enabled.has("sales_dealer") && a.pipeline === "sales" && a.stage === "prospect") {
+    if (enabled.has("sales_dealer") && a.pipeline === "sales" && a.stage === "prospect" && dealerish) {
       const n = nextStep(list, "dealer");
       if (n) { push("sales_dealer", "dealer", n); continue; }
     }

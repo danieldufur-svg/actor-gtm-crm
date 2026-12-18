@@ -23,7 +23,7 @@ export const SEQUENCES: Sequence[] = [
   {
     id: "intro",
     label: "Intro: autonomy demo",
-    audience: "New leads on the Demos pipeline",
+    audience: "New leads on the Demos pipeline and contractor prospects on Sales",
     steps: [
       {
         day: 0,
@@ -79,7 +79,7 @@ export const SEQUENCES: Sequence[] = [
   {
     id: "dealer",
     label: "Dealer partnership",
-    audience: "Prospects on the Sales pipeline (dealers, rental fleets)",
+    audience: "Dealers and rental fleets on the Sales pipeline",
     steps: [
       {
         day: 0,

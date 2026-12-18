@@ -8,7 +8,7 @@ export type EnrImportStats = { read: number; kept: number; leadsCreated: number;
 
 /**
  * Store the ENR Top 400 firms that do petroleum or telecom work (the rest are dropped) and put
- * each on the Demos pipeline as a Sourced lead labelled "Petroleum" or "Data centers"
+ * each on the Sales pipeline as a Prospect labelled "Petroleum" or "Data centers"
  * (accounts.category). A firm already in the CRM keeps its stage; it only gets the label if it had none.
  */
 export async function importEnrFirms(db: Db, rows: EnrRow[], listYear: number): Promise<EnrImportStats> {
@@ -25,7 +25,7 @@ export async function importEnrFirms(db: Db, rows: EnrRow[], listYear: number): 
     if (!account) {
       const [a] = await db
         .insert(accounts)
-        .values({ name, stage: "sourced", source: "enr_top_400", city: r.location, type: "general_contractor", companySize: "500+", pipeline: "demo", category })
+        .values({ name, stage: "sourced", source: "enr_top_400", city: r.location, type: "general_contractor", companySize: "500+", pipeline: "sales", salesStage: "prospect", category })
         .returning({ id: accounts.id, name: accounts.name, category: accounts.category });
       account = a;
       byKey.set(nameKey(name), a);

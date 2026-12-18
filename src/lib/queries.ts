@@ -539,7 +539,7 @@ export async function getEnrFirms() {
   const db = await getDb();
   const { enrFirms } = schema;
   return db
-    .select({ f: enrFirms, stage: accounts.stage, accountName: accounts.name, category: accounts.category })
+    .select({ f: enrFirms, stage: accounts.stage, accountName: accounts.name, category: accounts.category, pipeline: accounts.pipeline, salesStage: accounts.salesStage })
     .from(enrFirms)
     .leftJoin(accounts, eq(enrFirms.accountId, accounts.id))
     .orderBy(enrFirms.rank);

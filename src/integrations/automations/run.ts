@@ -48,7 +48,7 @@ export async function runAutomations(db: Db, now = new Date()): Promise<Automati
   }
   const snapshots = accts.map((a) => ({
     id: a.id, pipeline: a.pipeline, stage: pipelineStageOf(a), temperature: a.temperature,
-    lastTouchAt: lastTouch.get(a.id) ?? null, createdAt: a.createdAt, contactId: contactFor.get(a.id)?.id ?? null,
+    lastTouchAt: lastTouch.get(a.id) ?? null, createdAt: a.createdAt, contactId: contactFor.get(a.id)?.id ?? null, type: a.type,
   }));
   const plan = planDrafts(snapshots, drafts, new Set(settings.enabled), now);
 

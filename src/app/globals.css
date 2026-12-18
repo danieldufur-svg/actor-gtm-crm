@@ -1,25 +1,42 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ground: #f4f3ef;
-  --color-ink: #16171a;
-  --color-muted: #5c5f66;
-  --color-line: #e3e1da;
-  --color-panel: #121314;
+  /* Matched to labs.actor: white surfaces, near-black ink, grey copy, warm stone, Inter throughout. */
+  --color-ground: #f6f5f2;
+  --color-ink: #141414;
+  --color-muted: #5f5f5f;
+  --color-line: #e6e4df;
+  --color-panel: #ffffff;
+  --color-stone: #c9c4ba;
+  --color-stone-soft: #efede8;
   --color-amber: #f2a900;
   --color-amber-soft: #fff3d1;
   --color-live: #1f7a4d;
   --color-live-soft: #e6f4ec;
   --color-quiet: #b4231b;
   --color-quiet-soft: #fdecea;
-  --color-link: #2f5fd0;
+  --color-link: #141414;
 
   --font-sans: "Inter Variable", system-ui, sans-serif;
-  --font-display: "Space Grotesk Variable", "Inter Variable", sans-serif;
+  --font-display: "Inter Variable", system-ui, sans-serif;
+  --radius-md: 4px;
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
 }
 
 @keyframes fadeout {
   0%, 80% { opacity: 1; }
   100% { opacity: 0; }
+}
+
+/* Headings the way labs.actor sets them: medium weight, tight tracking. */
+.font-display {
+  font-weight: 500 !important;
+  letter-spacing: -0.03em;
+}
+h1.font-display {
+  letter-spacing: -0.04em;
+}
+/* Links read as ink; underline on hover keeps them findable. */
+.text-link {
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
 }

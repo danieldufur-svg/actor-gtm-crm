@@ -35,7 +35,7 @@ function Links({ path }: { path: string }) {
             <Link
               href={n.href}
               aria-current={active ? "page" : undefined}
-              className={`block px-3 py-2 rounded-md ${active ? "bg-[#26282B] text-white" : n.href === "#" ? "text-[#7d8087]" : "hover:bg-[#1c1e20]"}`}
+              className={`block px-3 py-2 rounded-md ${active ? "bg-stone-soft text-ink font-medium" : n.href === "#" ? "text-[#a3a3a3]" : "text-[#3a3a3a] hover:bg-[#f3f2ee]"}`}
             >
               {n.label}
             </Link>

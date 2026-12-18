@@ -5,7 +5,7 @@ import { connection } from "next/server";
 import { addComment, addContact, addMachine, addMachinesBulk } from "@/app/actions";
 import { CompanyProfileControls, FitPicker, QualifiedCheckbox, TemperaturePicker } from "@/components/lead-controls";
 import { PipelineSelect, QualificationChecklist } from "@/components/qualification-checklist";
-import { isActorMachine, MACHINE_KINDS, MACHINE_MAKES, machineHint, toQualification } from "@/lib/qualification";
+import { MACHINE_KINDS, MACHINE_MAKES, machineHint, toQualification } from "@/lib/qualification";
 import { RemoveMachineButton } from "@/components/remove-machine";
 import { DeleteCompanyButton } from "@/components/delete-company";
 import { PIPELINES, pipelineStageOf, stageLabelOf } from "@/lib/rentals";
@@ -148,7 +148,7 @@ async function AccountData({ params }: { params: Params }) {
               <h2 className="font-display text-[17px] font-semibold">Machines</h2>
               {d.machines.length > 0 && (
                 <span className="text-xs text-muted">
-                  {d.machines.length} logged · {d.machines.filter(isActorMachine).length} Actor works on
+                  {d.machines.length} logged
                 </span>
               )}
             </div>
@@ -163,7 +163,6 @@ async function AccountData({ params }: { params: Params }) {
                   <div className="flex justify-between gap-2">
                     <span className="font-medium">
                       {name}
-                      {isActorMachine(m) && <span className="ml-1.5 text-[11px] px-1.5 py-0.5 rounded bg-live-soft text-live font-normal">Actor machine</span>}
                     </span>
                     <span className={`${color} shrink-0`}>● {status}</span>
                   </div>

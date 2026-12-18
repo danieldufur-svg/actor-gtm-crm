@@ -58,8 +58,7 @@ heavy equipment (excavators, wheel loaders). The CRM tracks every deployment
 - **Qualification checklists** (`accounts.qualification`, questions in `src/lib/qualification.ts`): **Lead
   qualification** (6 questions, "fit n/6" on cards) and **Site qualification** (operator data, open to install,
   open to purchase), yes/no on the company page. Neither ticks Qualified by itself.
-- **Machines** are added on the company page (+ Add machine: kind, year, make, model, hours, how many); "Actor
-  machine" marks excavators and wheel loaders.
+- **Machines** are added on the company page (+ Add machine: kind, year, make, model, hours, how many).
 - A company past the first stage never reads "Not contacted yet" (`contactedLine` in `src/lib/calls.ts`).
   Sample rows get made-up outreach dates on deploy (`src/integrations/samples`); real leads never do.
 

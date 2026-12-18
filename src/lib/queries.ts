@@ -4,6 +4,7 @@ import { getDb, schema } from "@/db";
 import type { Stage } from "@/db/schema";
 import { dealQuietDays, effectiveStage, funnelCounts, isQuiet, isStreaming, machinesFor, STAGE_ORDER } from "./pipeline";
 import { pipelineStageOf, rentalQuietDays, RENTAL_STAGE_IDS, salesQuietDays, stagesFor, type PipelineId } from "./rentals";
+import { facetCounts, FILTER_KEYS, matchesFilter, type CardFilter, type FilterKey } from "./filters";
 import { fitSummary, toQualification, type FitSummary } from "./qualification";
 import { OUTREACH_KIND_IDS, summarizeCalls, type CallSummary, type ReachStatus } from "./calls";
 
@@ -47,7 +48,7 @@ export type MachineHealth = {
   quiet: boolean;
 };
 
-export type PipelineFilter = { category?: string; medium?: string; source?: string; temp?: string; qualified?: "yes" | "no"; ctype?: string; fit?: string };
+export type PipelineFilter = CardFilter;
 
 export async function getPipeline(now = new Date(), filter: PipelineFilter = {}, pipeline: PipelineId = "demo") {
   const db = await getDb();
@@ -126,16 +127,8 @@ export async function getPipeline(now = new Date(), filter: PipelineFilter = {},
   const mediumCounts = Object.fromEntries(
     ["cold_email", "cold_call", "gift_basket", "job_application"].map((m) => [m, allCards.filter((c) => c.outreachMedium === m).length]),
   ) as Record<string, number>;
-  const cards = allCards.filter(
-    (c) =>
-      (!filter.category || c.category === filter.category) &&
-      (!filter.medium || c.outreachMedium === filter.medium) &&
-      (!filter.source || c.source === filter.source) &&
-      (!filter.temp || c.temperature === filter.temp) &&
-      (!filter.fit || c.fitTag === filter.fit) &&
-      (!filter.qualified || c.qualified === (filter.qualified === "yes")) &&
-      (!filter.ctype || c.type === filter.ctype),
-  );
+  const cards = allCards.filter((c) => matchesFilter(c, filter));
+  const facets = Object.fromEntries(FILTER_KEYS.map((k) => [k, facetCounts(allCards, filter, k)])) as Record<FilterKey, Record<string, number>>;
 
   const byStage = Object.fromEntries(
     STAGE_ORDER.map((s) => [s, cards.filter((c) => c.stage === s)]),
@@ -172,6 +165,9 @@ export async function getPipeline(now = new Date(), filter: PipelineFilter = {},
     permits: permitRows.map((r) => ({ ...r.p, classes: r.classes ?? [], accountName: r.accountName })),
     hasSample: accts.some((a) => a.isSample && a.pipeline === pipeline),
     mediumCounts,
+    facets,
+    totalCount: allCards.length,
+    shownCount: cards.length,
   };
 }
 

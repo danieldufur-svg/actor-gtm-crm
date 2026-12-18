@@ -88,7 +88,7 @@ export function LineChart({ data, unit, color = "#5FD39A" }: { data: Point[]; un
       {data.map((d, i) => (
         <g key={i} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
           <rect x={PAD.l + step * i} y={PAD.t} width={step} height={H - PAD.t - PAD.b} fill="transparent" />
-          {(hover === i || i === data.length - 1) && <circle cx={x(i)} cy={y(d.value)} r={4.5} fill={color} stroke="#1B1D20" strokeWidth={2} />}
+          {(hover === i || i === data.length - 1) && <circle cx={x(i)} cy={y(d.value)} r={4.5} fill={color} stroke="#35373C" strokeWidth={2} />}
         </g>
       ))}
     </Frame>

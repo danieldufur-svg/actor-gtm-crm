@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
 import { getPipeline, type PipelineFilter } from "@/lib/queries";
-import { CONTACT_MEDIUMS, PROSPECT_CATEGORIES } from "@/lib/outreach";
+import { COMPANY_SIZES, CONTACT_MEDIUMS, PROSPECT_CATEGORIES } from "@/lib/outreach";
+import { activeFilterCount, filterQuery, parseFilter, toggleValue, type FilterKey } from "@/lib/filters";
 import { conversion, formatAgo, STAGE_ORDER } from "@/lib/pipeline";
 import { syncPermitsNow } from "@/app/actions";
 import { SyncButton } from "@/components/sync-button";
@@ -10,7 +11,7 @@ import { PipelineBoard } from "@/components/pipeline-board";
 import { NewLeadButton } from "@/components/lead-controls";
 import { TEMPERATURES, FITS } from "@/lib/outreach";
 
-type SearchParams = Promise<{ category?: string; medium?: string; source?: string; temp?: string; qualified?: string; ctype?: string; fit?: string }>;
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 const TYPE_FILTERS = [
   { id: "general_contractor", label: "GC" },
@@ -50,15 +51,7 @@ export default function PipelinePage({ searchParams }: { searchParams: SearchPar
 async function PipelineData({ searchParams }: { searchParams: SearchParams }) {
   await connection(); // always fresh: heartbeats change by the minute
   const sp = await searchParams;
-  const filter: PipelineFilter = {
-    category: PROSPECT_CATEGORIES.some((c) => c.id === sp.category) ? sp.category : undefined,
-    medium: CONTACT_MEDIUMS.some((m) => m.id === sp.medium) ? sp.medium : undefined,
-    source: CHANNELS.some((c) => c.id === sp.source) ? sp.source : undefined,
-    temp: TEMPERATURES.some((t) => t.id === sp.temp) ? sp.temp : undefined,
-    qualified: sp.qualified === "yes" || sp.qualified === "no" ? sp.qualified : undefined,
-    ctype: TYPE_FILTERS.some((t) => t.id === sp.ctype) ? sp.ctype : undefined,
-    fit: FITS.some((f) => f.id === sp.fit) ? sp.fit : undefined,
-  };
+  const filter: PipelineFilter = parseFilter(sp, FILTER_OPTIONS);
   const now = new Date();
   const p = await getPipeline(now, filter);
   const f = p.funnel;
@@ -71,7 +64,7 @@ async function PipelineData({ searchParams }: { searchParams: SearchParams }) {
         </p>
       )}
 
-      <FilterBar filter={filter} mediumCounts={p.mediumCounts} />
+      <FilterBar filter={filter} facets={p.facets} shown={p.shownCount} total={p.totalCount} />
 
       <section className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
         <Kpi label="Sourced" value={f.sourced} note={`${p.kpis.fromPermits} from permits`} />
@@ -217,76 +210,58 @@ function Kpi({ label, value, note, noteClass }: { label: string; value: number; 
 }
 
 
-function FilterBar({ filter, mediumCounts }: { filter: PipelineFilter; mediumCounts: Record<string, number> }) {
+const QUALIFIED = [{ id: "yes", label: "Qualified" }, { id: "no", label: "Not qualified" }];
+
+/** Filter groups, in the order they show. Pick several chips in a group to see them together. */
+const GROUPS: { key: FilterKey; label: string; options: readonly { id: string; label: string }[] }[] = [
+  { key: "source", label: "Lead channel", options: CHANNELS },
+  { key: "category", label: "Prospect category", options: PROSPECT_CATEGORIES },
+  { key: "medium", label: "Medium of contact", options: CONTACT_MEDIUMS },
+  { key: "ctype", label: "Company type", options: TYPE_FILTERS },
+  { key: "size", label: "Company size", options: COMPANY_SIZES.map((z) => ({ id: z, label: `${z} people` })) },
+  { key: "temp", label: "Temperature", options: TEMPERATURES },
+  { key: "fit", label: "Fit", options: FITS },
+  { key: "qualified", label: "Qualified", options: QUALIFIED },
+];
+const FILTER_OPTIONS = Object.fromEntries(GROUPS.map((g) => [g.key, g.options.map((o) => o.id)])) as Record<FilterKey, string[]>;
+
+function FilterBar({ filter, facets, shown, total }: { filter: PipelineFilter; facets: Record<FilterKey, Record<string, number>>; shown: number; total: number }) {
   const href = (next: PipelineFilter) => {
-    const q = new URLSearchParams();
-    if (next.category) q.set("category", next.category);
-    if (next.medium) q.set("medium", next.medium);
-    if (next.source) q.set("source", next.source);
-    if (next.temp) q.set("temp", next.temp);
-    if (next.qualified) q.set("qualified", next.qualified);
-    if (next.ctype) q.set("ctype", next.ctype);
-    if (next.fit) q.set("fit", next.fit);
-    const s = q.toString();
+    const s = filterQuery(next);
     return s ? `/?${s}` : "/";
   };
-  const chip = (active: boolean) =>
-    `px-3 h-8 inline-flex items-center rounded-full border text-[13px] ${active ? "bg-brand text-white border-brand" : "bg-card border-line hover:bg-ground"}`;
+  const chip = (active: boolean, empty = false) =>
+    `px-3 h-8 inline-flex items-center rounded-full border text-[13px] ${active ? "bg-brand text-white border-brand" : `bg-card border-line hover:bg-ground ${empty ? "opacity-50" : ""}`}`;
+  const n = activeFilterCount(filter);
   return (
-    <section className="flex flex-wrap gap-x-8 gap-y-3" aria-label="Pipeline filters">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold tracking-[.06em] uppercase text-muted mr-1">Lead channel</span>
-        <Link href={href({ ...filter, source: undefined })} className={chip(!filter.source)}>All</Link>
-        {CHANNELS.map((c) => (
-          <Link key={c.id} href={href({ ...filter, source: c.id })} className={chip(filter.source === c.id)}>
-            {c.label}
-          </Link>
-        ))}
+    <section className="flex flex-col gap-3" aria-label="Pipeline filters">
+      <div className="flex flex-wrap items-baseline gap-3 text-[13px]">
+        <span className="text-muted">
+          Showing <b className="text-ink font-mono">{shown}</b> of <span className="font-mono">{total}</span> companies.
+          {" "}Tap several chips in a row to see them side by side (Walk-in + Cold call); rows narrow each other (Permits + Good fit).
+        </span>
+        {n > 0 && <Link href="/" className="text-link underline">Clear {n} filter{n === 1 ? "" : "s"}</Link>}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold tracking-[.06em] uppercase text-muted mr-1">Prospect category</span>
-        <Link href={href({ ...filter, category: undefined })} className={chip(!filter.category)}>All</Link>
-        {PROSPECT_CATEGORIES.map((c) => (
-          <Link key={c.id} href={href({ ...filter, category: c.id })} className={chip(filter.category === c.id)}>
-            {c.label}
-          </Link>
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold tracking-[.06em] uppercase text-muted mr-1">Medium of contact</span>
-        <Link href={href({ ...filter, medium: undefined })} className={chip(!filter.medium)}>All</Link>
-        {CONTACT_MEDIUMS.map((m) => (
-          <Link key={m.id} href={href({ ...filter, medium: m.id })} className={chip(filter.medium === m.id)}>
-            {m.label} <span className="ml-1.5 font-mono text-[11px] opacity-70">{mediumCounts[m.id] ?? 0}</span>
-          </Link>
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold tracking-[.06em] uppercase text-muted mr-1">Company type</span>
-        <Link href={href({ ...filter, ctype: undefined })} className={chip(!filter.ctype)}>All</Link>
-        {TYPE_FILTERS.map((t) => (
-          <Link key={t.id} href={href({ ...filter, ctype: t.id })} className={chip(filter.ctype === t.id)}>{t.label}</Link>
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold tracking-[.06em] uppercase text-muted mr-1">Temperature</span>
-        <Link href={href({ ...filter, temp: undefined })} className={chip(!filter.temp)}>All</Link>
-        {TEMPERATURES.map((t) => (
-          <Link key={t.id} href={href({ ...filter, temp: t.id })} className={chip(filter.temp === t.id)}>{t.label}</Link>
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold tracking-[.06em] uppercase text-muted mr-1">Fit</span>
-        <Link href={href({ ...filter, fit: undefined })} className={chip(!filter.fit)}>All</Link>
-        {FITS.map((f) => (
-          <Link key={f.id} href={href({ ...filter, fit: f.id })} className={chip(filter.fit === f.id)}>{f.label}</Link>
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold tracking-[.06em] uppercase text-muted mr-1">Qualified</span>
-        <Link href={href({ ...filter, qualified: undefined })} className={chip(!filter.qualified)}>All</Link>
-        <Link href={href({ ...filter, qualified: "yes" })} className={chip(filter.qualified === "yes")}>Qualified</Link>
-        <Link href={href({ ...filter, qualified: "no" })} className={chip(filter.qualified === "no")}>Not qualified</Link>
+      <div className="flex flex-wrap gap-x-8 gap-y-3">
+        {GROUPS.map((g) => {
+          const picked = filter[g.key] ?? [];
+          return (
+            <div key={g.key} className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold tracking-[.06em] uppercase text-muted mr-1">{g.label}</span>
+              <Link href={href(toggleValue(filter, g.key, null))} className={chip(picked.length === 0)}>All</Link>
+              {g.options.map((o) => {
+                const on = picked.includes(o.id);
+                const count = facets[g.key]?.[o.id] ?? 0;
+                return (
+                  <Link key={o.id} href={href(toggleValue(filter, g.key, o.id))} aria-pressed={on} className={chip(on, count === 0)}>
+                    {on && <span aria-hidden="true" className="mr-1">✓</span>}
+                    {o.label} <span className="ml-1.5 font-mono text-[11px] opacity-70">{count}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          );
+        })}
       </div>
     </section>
   );

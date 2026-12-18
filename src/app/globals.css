@@ -2,25 +2,25 @@
 
 @theme {
   /* Dark theme, matching the interactive demo in dark mode. Blue for buttons, colour only on data. */
-  --color-ground: #121315;
-  --color-card: #1b1d20;
-  --color-soft: #202226;
-  --color-chip: #2a2d33;
-  --color-inverse: #0d0e10;
+  --color-ground: #2b2d31;
+  --color-card: #35373c;
+  --color-soft: #3a3c41;
+  --color-chip: #44474d;
+  --color-inverse: #1f2023;
   --color-ink: #ecedef;
-  --color-muted: #a3a7ae;
-  --color-line: #2c2f33;
-  --color-panel: #121315;
-  --color-stone: #3a3d42;
-  --color-stone-soft: #26282b;
+  --color-muted: #b3b7bd;
+  --color-line: #46494f;
+  --color-panel: #25272a;
+  --color-stone: #55585e;
+  --color-stone-soft: #3d4045;
   --color-amber: #f2a900;
-  --color-amber-soft: #3a3018;
+  --color-amber-soft: #4a3f22;
   --color-amber-text: #f2c14e;
   --color-live: #5fd39a;
-  --color-live-soft: #16362a;
+  --color-live-soft: #23463a;
   --color-quiet: #ff8a80;
-  --color-quiet-soft: #3a1d1b;
-  --color-blue-soft: #1e2a44;
+  --color-quiet-soft: #4a2a28;
+  --color-blue-soft: #2c3a58;
   --color-blue-text: #afc4ff;
   --color-link: #ecedef;
   --color-brand: #2563eb;

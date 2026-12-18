@@ -92,6 +92,8 @@ Pipeline stages (Demos pipeline), in order: `sourced → contacted → site_visi
 - **Never contact real prospects from this app.** Outbound email/SMS goes only to the
   sandbox addresses in `.env` (`SANDBOX_EMAIL`, `SANDBOX_PHONE`).
 - The app holds people's contact details: a deployed copy must set `APP_PASSWORD` (see `src/proxy.ts`).
+  Sign-in is the `/login` page (session cookie holds a hash of the password, 30 days; `src/lib/session.ts`);
+  HTTP Basic auth still works for scripts.
 - No secrets in code or commits; use `.env.local` (git-ignored) and `.env.example`.
 - Visual direction: see the Design mockup — ground `#F4F3EF`, ink `#16171A`,
   accent amber `#F2A900` (fills only), live green `#1F7A4D`, quiet red `#B4231B`;

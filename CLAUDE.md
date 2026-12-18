@@ -50,7 +50,7 @@ heavy equipment (excavators, wheel loaders). The CRM tracks every deployment
 - **Qualification checklists** (`accounts.qualification`, questions in `src/lib/qualification.ts`): **Lead
   qualification** (6 questions, "fit n/6" on cards) and **Site qualification** (operator data, open to install,
   open to purchase), yes/no on the company page. Neither ticks Qualified by itself.
-- **Machines** are added on the company page (+ Add machine: kind, make, model, hours, how many); "Actor
+- **Machines** are added on the company page (+ Add machine: kind, year, make, model, hours, how many); "Actor
   machine" marks excavators and wheel loaders.
 - A company past the first stage never reads "Not contacted yet" (`contactedLine` in `src/lib/calls.ts`).
   Sample rows get made-up outreach dates on deploy (`src/integrations/samples`); real leads never do.
@@ -100,6 +100,7 @@ Pipeline stages (Demos pipeline), in order: `sourced → contacted → site_visi
   sign-in is the `/login` page (session cookie holds a hash of the password, 30 days; `src/lib/session.ts`);
   HTTP Basic auth still works for scripts.
 - No secrets in code or commits; use `.env.local` (git-ignored) and `.env.example`.
-- Visual direction: see the Design mockup — ground `#F4F3EF`, ink `#16171A`,
-  accent amber `#F2A900` (fills only), live green `#1F7A4D`, quiet red `#B4231B`;
-  Inter body, Space Grotesk headings, JetBrains Mono numbers.
+- Visual direction: matched to labs.actor — white surfaces on ground `#F6F5F2`, ink `#141414`, Inter for
+  body and headings (medium weight, tight tracking), JetBrains Mono numbers, 4px corners, blue `#2563EB`
+  buttons and selected filters; colour only on data: live green `#1F7A4D`, quiet red `#B4231B`, amber for
+  charts and pending/mock tags. No Actor logo (prototype, "not an official Actor product").

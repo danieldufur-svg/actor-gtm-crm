@@ -458,6 +458,7 @@ const machineForm = z.object({
   model: z.string().trim().max(60).optional().default(""),
   serial: z.string().trim().max(60).optional().default(""),
   hours: z.string().trim().max(10).optional().default(""),
+  year: z.string().trim().max(4).optional().default(""),
   quantity: z.coerce.number().int().min(1).max(50).optional().default(1),
 });
 
@@ -466,12 +467,14 @@ export async function addMachine(formData: FormData): Promise<void> {
   const f = machineForm.parse(Object.fromEntries(formData));
   const db = await getDb();
   const hours = f.hours ? Number.parseInt(f.hours.replace(/[^\d]/g, ""), 10) : NaN;
+  const yr = Number.parseInt(f.year, 10);
   const row = {
     accountId: f.accountId, make: f.make, model: f.model || "", kind: f.kind || null,
+    year: yr >= 1950 && yr <= new Date().getFullYear() + 1 ? yr : null,
     serial: f.quantity === 1 ? f.serial || null : null, hourMeter: Number.isFinite(hours) ? hours : null,
   };
   await db.insert(schema.machines).values(Array.from({ length: f.quantity }, () => row));
-  const what = [f.make, f.model, f.kind && `(${f.kind.toLowerCase()})`].filter(Boolean).join(" ");
+  const what = [row.year, f.make, f.model, f.kind && `(${f.kind.toLowerCase()})`].filter(Boolean).join(" ");
   await db.insert(schema.activities).values({ accountId: f.accountId, kind: "system", integration: "machines", summary: `Added ${f.quantity > 1 ? `${f.quantity} × ` : ""}${what}` });
   refresh();
 }

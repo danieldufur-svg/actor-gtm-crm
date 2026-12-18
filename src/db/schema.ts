@@ -115,6 +115,7 @@ export const machines = pgTable("machines", {
   model: text("model").notNull(),
   kind: text("kind"),
   serial: text("serial"),
+  year: integer("year"), // model year
   hourMeter: integer("hour_meter"),
   ...timestamps,
 });

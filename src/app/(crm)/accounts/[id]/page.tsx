@@ -153,7 +153,7 @@ async function AccountData({ params }: { params: Params }) {
               const dep = m.deployment;
               const status = !dep ? "Not instrumented" : isStreaming(dep, now) ? "Streaming" : isQuiet(dep, now) ? "Quiet" : "Awaiting data";
               const color = !dep ? "text-muted" : isStreaming(dep, now) ? "text-live" : isQuiet(dep, now) ? "text-quiet" : "text-[#7A5600]";
-              const name = `${m.make} ${m.model}`.trim();
+              const name = [m.year, m.make, m.model].filter(Boolean).join(" ");
               return (
                 <div key={m.id} className="flex flex-col gap-0.5 text-[13px] border-b border-line last:border-0 pb-2 last:pb-0">
                   <div className="flex justify-between gap-2">
@@ -189,10 +189,14 @@ async function AccountData({ params }: { params: Params }) {
                   <input name="model" placeholder="336" className="h-9 rounded-md border border-line px-2 text-sm text-ink" />
                 </label>
                 <label className="flex flex-col gap-1 text-xs text-muted">
+                  Year
+                  <input name="year" inputMode="numeric" maxLength={4} placeholder="2019" className="h-9 rounded-md border border-line px-2 text-sm text-ink" />
+                </label>
+                <label className="flex flex-col gap-1 text-xs text-muted">
                   Hour meter
                   <input name="hours" inputMode="numeric" placeholder="4,200" className="h-9 rounded-md border border-line px-2 text-sm text-ink" />
                 </label>
-                <label className="flex flex-col gap-1 text-xs text-muted">
+                <label className="flex flex-col gap-1 text-xs text-muted col-span-2">
                   How many
                   <input name="quantity" type="number" min={1} max={50} defaultValue={1} className="h-9 rounded-md border border-line px-2 text-sm text-ink" />
                 </label>

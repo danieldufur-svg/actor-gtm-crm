@@ -3,6 +3,8 @@ import Link from "next/link";
 import { INBOUND_CHANNELS } from "@/lib/inbound";
 
 import { landingPageEnabled } from "@/lib/session";
+import { removeSamplesAction } from "@/app/actions";
+import { SyncButton } from "@/components/sync-button";
 
 const ENR_LINK = "/lp/enr?utm_source=enr&utm_medium=display&utm_campaign=dec-newsletter&utm_content=excavator-video";
 
@@ -84,6 +86,24 @@ export default function ImportPage() {
           Prototype: the page sits behind the app password and is labelled as not affiliated with Actor. Going live means
           Actor hosting it on its own domain and buying the ENR placement.
         </p>
+      </section>
+
+      <section className="bg-white border border-line rounded-[10px] px-5 py-4 flex flex-col gap-3 max-w-[860px]" aria-label="Sample data">
+        <h3 className="font-display text-[17px] font-semibold">Sample data</h3>
+        <p className="text-[13px] text-muted">
+          Companies marked <b>Sample</b> are made up, there to show how the CRM works. Remove them once your real leads are
+          in. Only rows marked Sample are deleted; your own leads are never touched, and samples don&apos;t come back on the next deploy.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <form action={removeSamplesAction}>
+            <input type="hidden" name="pipeline" value="demo" />
+            <SyncButton label="Remove sample companies from the Demos pipeline" pendingLabel="Removing…" />
+          </form>
+          <form action={removeSamplesAction}>
+            <input type="hidden" name="pipeline" value="rental" />
+            <SyncButton label="Remove sample companies from the Machine rental pipeline" pendingLabel="Removing…" />
+          </form>
+        </div>
       </section>
     </>
   );

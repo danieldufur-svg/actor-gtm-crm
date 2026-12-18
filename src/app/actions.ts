@@ -433,3 +433,11 @@ export async function setFit(accountId: string, value: string): Promise<void> {
   await db.update(schema.accounts).set({ fit: value || null, updatedAt: new Date() }).where(eq(schema.accounts.id, accountId));
   refresh();
 }
+
+/** "Remove sample companies" on the Import page: deletes the made-up companies from one pipeline. */
+export async function removeSamplesAction(formData: FormData): Promise<void> {
+  const pipeline = formData.get("pipeline") === "rental" ? "rental" : "demo";
+  const { removeSampleCompanies } = await import("@/integrations/samples/remove");
+  await removeSampleCompanies(await getDb(), pipeline);
+  refresh();
+}

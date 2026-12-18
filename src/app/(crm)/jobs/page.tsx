@@ -23,7 +23,7 @@ export default function JobsPage({ searchParams }: { searchParams: SearchParams 
   return (
     <>
       <header className="flex flex-col gap-1">
-        <h1 className="font-display text-3xl font-semibold">Job openings · Bay Area</h1>
+        <h1 className="font-display text-3xl font-semibold">Operator job openings</h1>
         <span className="text-sm text-muted max-w-[760px]">
           A company hiring an equipment operator needs machines run now; one hiring a superintendent is a GC with
           active jobsites. Log the postings you find and reach out through them.
